@@ -1,12 +1,13 @@
 services:
-  # Frontend - Static Site
+  # Frontend - Web Service
   - type: web
     name: sports-dashboard-frontend
-    env: static
+    env: node
     buildCommand: npm install && npm run build
-    staticPublishPath: ./dist
-    pullRequestPreviewsEnabled: false
+    startCommand: npm run start
     envVars:
+      - key: PORT
+        value: 10000
       - key: VITE_API_URL
         sync: false
       - key: VITE_ML_SERVICE_URL

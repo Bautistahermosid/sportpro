@@ -290,6 +290,7 @@ Esta aplicación está lista para desplegarse en Render usando el archivo `rende
 2. **Configurar Variables de Entorno**
 
    **Frontend (sports-dashboard-frontend):**
+   - `PORT`: `10000` (Render lo configura automáticamente)
    - `VITE_API_URL`: URL del backend desplegado (ej: `https://sports-analysis-backend.onrender.com`)
    - `VITE_ML_SERVICE_URL`: URL del servicio ML (ej: `https://sports-ml-service.onrender.com`)
 

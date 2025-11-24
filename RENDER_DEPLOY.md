@@ -27,6 +27,7 @@ Después de que Render cree los servicios, necesitarás configurar las variables
 #### Frontend (sports-dashboard-frontend)
 
 ```
+PORT=10000
 VITE_API_URL=https://sports-analysis-backend.onrender.com
 VITE_ML_SERVICE_URL=https://sports-ml-service.onrender.com
 ```
