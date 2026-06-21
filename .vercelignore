@@ -1,5 +1,5 @@
 # Ignorar carpetas y archivos no pertenecientes al Frontend para Vercel
-backend/
+
 main.py
 requirements.txt
 Dockerfile.ml
