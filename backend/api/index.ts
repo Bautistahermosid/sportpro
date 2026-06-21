@@ -17,9 +17,9 @@ const initializeApp = async () => {
     new ExpressAdapter(server),
   );
 
-  // Configurar CORS
+  // Configurar CORS en el contexto de NestJS
   appInstance.enableCors({
-    origin: process.env.CORS_ORIGIN || '*',
+    origin: 'https://sportpro-iota.vercel.app',
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
     credentials: true,
   });
@@ -47,6 +47,30 @@ const initializeApp = async () => {
 };
 
 export default async (req: any, res: any) => {
-  await initializeApp();
-  server(req, res);
+  // Establecer cabeceras CORS de forma garantizada para todas las respuestas (incluyendo errores)
+  res.setHeader('Access-Control-Allow-Credentials', 'true');
+  res.setHeader('Access-Control-Allow-Origin', 'https://sportpro-iota.vercel.app');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
+  res.setHeader(
+    'Access-Control-Allow-Headers',
+    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization'
+  );
+
+  // Responder de inmediato a solicitudes preflight OPTIONS sin inicializar la app para evitar demoras
+  if (req.method === 'OPTIONS') {
+    res.status(200).end();
+    return;
+  }
+
+  try {
+    await initializeApp();
+    server(req, res);
+  } catch (error: any) {
+    console.error('CRASH DURANTE LA INICIALIZACION:', error);
+    res.status(500).json({
+      message: 'Fallo al inicializar NestJS en Vercel',
+      error: error.message,
+      stack: error.stack,
+    });
+  }
 };
