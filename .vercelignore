@@ -1,0 +1,10 @@
+# Ignorar carpetas y archivos no pertenecientes al Frontend para Vercel
+backend/
+main.py
+requirements.txt
+Dockerfile.ml
+render.yaml
+*.py
+*.pyc
+__pycache__/
+.pytest_cache/
