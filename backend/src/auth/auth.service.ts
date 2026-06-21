@@ -6,7 +6,7 @@ import { User } from '../users/entities/user.entity';
 import { Club } from '../clubs/entities/club.entity';
 import { LoginDto } from './dto/login.dto';
 import { RegisterClubDto } from './dto/register-club.dto';
-import * as bcrypt from 'bcrypt';
+import * as bcrypt from 'bcryptjs';
 
 @Injectable()
 export class AuthService {
