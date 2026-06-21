@@ -6,22 +6,26 @@ import express from 'express';
 import { AppModule } from '../src/app.module';
 
 const server = express();
+let isAppInitialized = false;
+let appInstance: any = null;
 
-export const bootstrap = async (expressInstance: express.Express) => {
-  const app = await NestFactory.create(
+const initializeApp = async () => {
+  if (isAppInitialized) return;
+
+  appInstance = await NestFactory.create(
     AppModule,
-    new ExpressAdapter(expressInstance),
+    new ExpressAdapter(server),
   );
 
   // Configurar CORS
-  app.enableCors({
+  appInstance.enableCors({
     origin: process.env.CORS_ORIGIN || '*',
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
     credentials: true,
   });
 
   // Configurar validación global
-  app.useGlobalPipes(new ValidationPipe({
+  appInstance.useGlobalPipes(new ValidationPipe({
     whitelist: true,
     forbidNonWhitelisted: true,
     transform: true,
@@ -35,12 +39,14 @@ export const bootstrap = async (expressInstance: express.Express) => {
     .addBearerAuth()
     .build();
   
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api', app, document);
+  const document = SwaggerModule.createDocument(appInstance, config);
+  SwaggerModule.setup('api', appInstance, document);
 
-  await app.init();
+  await appInstance.init();
+  isAppInitialized = true;
 };
 
-bootstrap(server);
-
-export default server;
+export default async (req: any, res: any) => {
+  await initializeApp();
+  server(req, res);
+};
