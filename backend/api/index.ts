@@ -67,10 +67,13 @@ export default async (req: any, res: any) => {
     server(req, res);
   } catch (error: any) {
     console.error('CRASH DURANTE LA INICIALIZACION:', error);
+    res.setHeader('Content-Type', 'application/json');
     res.status(500).json({
       message: 'Fallo al inicializar NestJS en Vercel',
       error: error.message,
       stack: error.stack,
+      dbUrlExists: !!process.env.DATABASE_URL,
+      envKeys: Object.keys(process.env).filter(k => !k.includes('SECRET') && !k.includes('PASSWORD') && !k.includes('KEY')),
     });
   }
 };

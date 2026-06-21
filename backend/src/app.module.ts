@@ -30,6 +30,7 @@ import { AppService } from './app.service';
       autoLoadEntities: true,
       synchronize: process.env.NODE_ENV !== 'production',
       ssl: process.env.DATABASE_URL ? { rejectUnauthorized: false } : false,
+      connectTimeoutMS: 4000,
     }),
     AuthModule,
     UsersModule,
