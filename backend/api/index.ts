@@ -18,9 +18,23 @@ const initializeApp = async () => {
     new ExpressAdapter(server),
   );
 
-  // Configurar CORS en el contexto de NestJS
+  // Configurar CORS dinámico en NestJS para soportar previews de Vercel
   appInstance.enableCors({
-    origin: 'https://sportpro-iota.vercel.app',
+    origin: (origin: string, callback: any) => {
+      if (!origin) {
+        callback(null, true);
+        return;
+      }
+      if (
+        origin === 'https://sportpro-iota.vercel.app' ||
+        origin.startsWith('http://localhost:') ||
+        /^https:\/\/sportpro-.*\.vercel\.app$/.test(origin)
+      ) {
+        callback(null, true);
+      } else {
+        callback(null, false);
+      }
+    },
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
     credentials: true,
   });
@@ -48,9 +62,22 @@ const initializeApp = async () => {
 };
 
 export default async (req: any, res: any) => {
+  const origin = req.headers.origin;
+  let allowedOrigin = 'https://sportpro-iota.vercel.app';
+  
+  if (origin) {
+    if (
+      origin === 'https://sportpro-iota.vercel.app' ||
+      origin.startsWith('http://localhost:') ||
+      /^https:\/\/sportpro-.*\.vercel\.app$/.test(origin)
+    ) {
+      allowedOrigin = origin;
+    }
+  }
+
   // Establecer cabeceras CORS de forma garantizada para todas las respuestas (incluyendo errores)
   res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Origin', 'https://sportpro-iota.vercel.app');
+  res.setHeader('Access-Control-Allow-Origin', allowedOrigin);
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
   res.setHeader(
     'Access-Control-Allow-Headers',
