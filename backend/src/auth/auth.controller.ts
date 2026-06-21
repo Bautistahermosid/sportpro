@@ -2,6 +2,7 @@ import { Controller, Post, Body, UseGuards, Get, Request } from '@nestjs/common'
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
+import { RegisterClubDto } from './dto/register-club.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
 
 @ApiTags('Auth')
@@ -13,6 +14,12 @@ export class AuthController {
   @ApiOperation({ summary: 'Iniciar sesión' })
   async login(@Body() loginDto: LoginDto) {
     return this.authService.login(loginDto);
+  }
+
+  @Post('register-club')
+  @ApiOperation({ summary: 'Registrar nuevo club y administrador principal' })
+  async registerClub(@Body() registerClubDto: RegisterClubDto) {
+    return this.authService.registerClub(registerClubDto);
   }
 
   @Get('profile')

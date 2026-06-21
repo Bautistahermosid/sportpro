@@ -15,8 +15,10 @@ analis-deportivo-web/
 │   │   ├── Configuracion.jsx
 │   │   ├── DeviceConnection.jsx
 │   │   ├── entrenamiento.jsx
+│   │   ├── GestionClubes.jsx
 │   │   ├── HistorialMedico.jsx
 │   │   ├── Objetivos.jsx
+│   │   ├── OnboardingForm.jsx
 │   │   ├── Social.jsx
 │   │   └── VideoAnalisis.jsx
 │   ├── contexts/                # Contextos de React
@@ -25,7 +27,9 @@ analis-deportivo-web/
 │   │   └── VideoAnalisisContext.jsx
 │   ├── services/                # Servicios API
 │   │   ├── apiFootball.js
-│   │   └── biometricsService.js
+│   │   ├── biometricsService.js
+│   │   ├── clubService.js
+│   │   └── userService.js
 │   ├── App.jsx
 │   ├── main.jsx
 │   └── index.css
@@ -35,6 +39,7 @@ analis-deportivo-web/
 │   │   ├── athletes/           # Módulo de atletas
 │   │   ├── auth/               # Autenticación JWT
 │   │   ├── biometrics/         # Datos biométricos
+│   │   ├── clubs/              # Gestión de clubes
 │   │   ├── medical-history/   # Historial médico
 │   │   ├── teams/              # Gestión de equipos
 │   │   ├── users/              # Gestión de usuarios
@@ -60,6 +65,8 @@ analis-deportivo-web/
 ### Frontend (Vite + React)
 - **Dashboard Interactivo**: Visualización en tiempo real de métricas deportivas
 - **Gráficos Avanzados**: Charts de rendimiento, zonas de entrenamiento, análisis de fatiga
+- **Gestión de Clubes y Divisiones**: Sistema completo para administrar clubes y sus equipos
+- **Onboarding Inteligente**: Proceso guiado de 3 pasos para nuevos usuarios
 - **Gestión de Entrenamientos**: Planificación, seguimiento y análisis de sesiones
 - **Análisis Social**: Comparación con otros atletas, rankings, desafíos
 - **Biometría**: Seguimiento de datos biométricos y conexión con dispositivos
@@ -75,11 +82,12 @@ analis-deportivo-web/
 - **Base de Datos**: PostgreSQL con TypeORM
 - **Módulos Organizados**: 
   - Auth: Autenticación y autorización
-  - Users: Gestión de usuarios
+  - Users: Gestión de usuarios con onboarding
+  - Clubs: Gestión de clubes deportivos
+  - Teams: Gestión de equipos y divisiones
   - Athletes: Gestión de atletas
   - Biometrics: Datos biométricos y sincronización con dispositivos
   - Medical History: Historial médico y seguimiento de lesiones
-  - Teams: Gestión de equipos
 - **Documentación**: Swagger/OpenAPI integrado
 - **Seeding**: Scripts para poblar la base de datos inicial
 
@@ -188,6 +196,28 @@ MODEL_PATH=./models/
 ```
 
 ## 📊 Funcionalidades del Dashboard
+
+### Dashboard Editable y Personalizable ✨
+
+El dashboard incluye un sistema completo de widgets personalizables:
+
+- **🎛️ Gestión de Widgets**: Activa, desactiva y reordena widgets con drag & drop
+- **📏 Tamaños Flexibles**: Cambia el tamaño de cada widget (pequeño, mediano, grande, completo)
+- **➕ Widgets Personalizados**: Crea tus propios gráficos cruzando datos de la app
+- **🎨 Personalización Completa**: Elige tipo de gráfico, colores y fuentes de datos
+- **💾 Persistencia**: Tu configuración se guarda automáticamente
+
+#### Crear Widgets Personalizados
+
+Puedes crear widgets de estadísticas personalizados con:
+- **5 Tipos de Gráficos**: Línea, Barras, Área, Circular, Radar
+- **4 Fuentes de Datos**: Rendimiento, Partidos, Zonas, Estadísticas
+- **Campos Cruzables**: Combina cualquier métrica disponible
+- **Visualización Flexible**: Ajusta tamaños, colores y estilos
+
+Ver [Guía Completa de Widgets](WIDGETS_PERSONALIZADOS.md) para más detalles.
+
+### Widgets Por Defecto
 
 1. **Métricas en Tiempo Real**
    - Frecuencia cardíaca
@@ -334,8 +364,16 @@ Esta aplicación está lista para desplegarse en Render usando el archivo `rende
 - ML Service: AWS SageMaker/Google Cloud AI/Docker
 - Base de datos: AWS RDS/Google Cloud SQL/PostgreSQL
 
+## 📚 Documentación Adicional
+
+- [Guía de Onboarding](ONBOARDING_GUIDE.md) - Sistema de primer ingreso de usuarios
+- [Gestión de Clubes y Divisiones](CLUBES_Y_DIVISIONES.md) - Sistema de clubes y equipos
+- [Widgets Personalizados](WIDGETS_PERSONALIZADOS.md) - Creación de widgets en el dashboard
+
 ## 📈 Roadmap
 
+- [x] Sistema de onboarding para nuevos usuarios
+- [x] Gestión de clubes y divisiones
 - [ ] Integración con wearables (Apple Watch, Garmin)
 - [ ] Análisis de video con IA
 - [ ] Nutrición inteligente

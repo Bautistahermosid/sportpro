@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsNotEmpty, IsOptional, IsArray } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, IsArray, IsNumber } from 'class-validator';
 
 export class CreateTeamDto {
   @ApiProperty()
@@ -26,6 +26,11 @@ export class CreateTeamDto {
   @IsString()
   @IsOptional()
   sport?: string;
+
+  @ApiProperty({ required: false, description: 'ID del club al que pertenece' })
+  @IsNumber()
+  @IsOptional()
+  clubId?: number;
 
   @ApiProperty({ required: false, type: [Number] })
   @IsArray()

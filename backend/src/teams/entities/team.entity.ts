@@ -1,6 +1,7 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToMany, JoinTable, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToMany, ManyToOne, JoinTable, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { User } from '../../users/entities/user.entity';
+import { Club } from '../../clubs/entities/club.entity';
 
 @Entity('teams')
 export class Team {
@@ -27,6 +28,13 @@ export class Team {
   @ApiProperty()
   @Column({ nullable: true })
   sport: string; // Ej: "football", "basketball", "handball"
+
+  @ApiProperty()
+  @Column({ nullable: true })
+  clubId: number; // ID del club al que pertenece
+
+  @ManyToOne(() => Club, club => club.teams, { nullable: true })
+  club: Club;
 
   @ManyToMany(() => User, user => user.teams)
   @JoinTable({

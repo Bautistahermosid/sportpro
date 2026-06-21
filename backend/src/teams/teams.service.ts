@@ -15,8 +15,11 @@ export class TeamsService {
     private usersRepository: Repository<User>,
   ) {}
 
-  async create(createTeamDto: CreateTeamDto): Promise<Team> {
-    const team = this.teamsRepository.create(createTeamDto);
+  async create(createTeamDto: CreateTeamDto, clubId?: number): Promise<Team> {
+    const team = this.teamsRepository.create({
+      ...createTeamDto,
+      clubId: clubId || createTeamDto.clubId
+    });
     
     if (createTeamDto.coachIds && createTeamDto.coachIds.length > 0) {
       const coaches = await this.usersRepository.findBy({
@@ -28,18 +31,20 @@ export class TeamsService {
     return this.teamsRepository.save(team);
   }
 
-  async findAll(): Promise<Team[]> {
+  async findAll(clubId?: number): Promise<Team[]> {
+    const where = clubId ? { clubId } : {};
     return this.teamsRepository.find({
-      relations: ['coaches'],
+      where,
+      relations: ['coaches', 'club'],
     });
   }
 
-  async findOne(id: number): Promise<Team> {
+  async findOne(id: number, clubId?: number): Promise<Team> {
     const team = await this.teamsRepository.findOne({
       where: { id },
-      relations: ['coaches'],
+      relations: ['coaches', 'club'],
     });
-    if (!team) {
+    if (!team || (clubId && team.clubId !== clubId)) {
       throw new NotFoundException(`Equipo con ID ${id} no encontrado`);
     }
     return team;
@@ -48,7 +53,14 @@ export class TeamsService {
   async findByLocation(location: string): Promise<Team[]> {
     return this.teamsRepository.find({
       where: { location },
-      relations: ['coaches'],
+      relations: ['coaches', 'club'],
+    });
+  }
+
+  async findByClubId(clubId: number): Promise<Team[]> {
+    return this.teamsRepository.find({
+      where: { clubId },
+      relations: ['coaches', 'club'],
     });
   }
 
@@ -60,8 +72,8 @@ export class TeamsService {
       .getMany();
   }
 
-  async update(id: number, updateTeamDto: UpdateTeamDto): Promise<Team> {
-    const team = await this.findOne(id);
+  async update(id: number, updateTeamDto: UpdateTeamDto, clubId?: number): Promise<Team> {
+    const team = await this.findOne(id, clubId); // Check access
     
     if (updateTeamDto.coachIds !== undefined) {
       if (updateTeamDto.coachIds.length > 0) {
@@ -78,7 +90,8 @@ export class TeamsService {
     return this.teamsRepository.save(team);
   }
 
-  async remove(id: number): Promise<void> {
+  async remove(id: number, clubId?: number): Promise<void> {
+    await this.findOne(id, clubId); // Check access
     const result = await this.teamsRepository.delete(id);
     if (result.affected === 0) {
       throw new NotFoundException(`Equipo con ID ${id} no encontrado`);

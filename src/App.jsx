@@ -1,10 +1,18 @@
 import React from 'react';
 import { useAuth } from './contexts/AuthContext';
 import Login from './components/Login';
+import OnboardingForm from './components/OnboardingForm';
 import SportsDashboard from './components/SportsDashboard';
 
 const App = () => {
-  const { isAuthenticated, isLoading, login } = useAuth();
+  const { 
+    isAuthenticated, 
+    isLoading, 
+    login, 
+    needsOnboarding, 
+    completeOnboarding,
+    user 
+  } = useAuth();
 
   if (isLoading) {
     return (
@@ -17,15 +25,22 @@ const App = () => {
     );
   }
 
-  return (
-    <>
-      {isAuthenticated() ? (
-        <SportsDashboard />
-      ) : (
-        <Login onLogin={login} />
-      )}
-    </>
-  );
+  // Flujo de navegación
+  if (!isAuthenticated()) {
+    return <Login onLogin={login} />;
+  }
+
+  if (needsOnboarding()) {
+    return (
+      <OnboardingForm 
+        onComplete={completeOnboarding}
+        userRole={user?.role}
+        availableTeams={user?.teams || []}
+      />
+    );
+  }
+
+  return <SportsDashboard />;
 };
 
 export default App;

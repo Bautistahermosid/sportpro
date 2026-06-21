@@ -1,6 +1,7 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToMany } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToMany, ManyToOne } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { Team } from '../../teams/entities/team.entity';
+import { Club } from '../../clubs/entities/club.entity';
 
 export enum UserRole {
   CT = 'ct',
@@ -44,8 +45,27 @@ export class User {
   @Column({ nullable: true })
   phone: string;
 
+  @ApiProperty()
+  @Column({ nullable: true })
+  sport: string; // Deporte practicado
+
+  @ApiProperty()
+  @Column({ nullable: true })
+  position: string; // Posición/rol dentro del equipo
+
+  @ApiProperty()
+  @Column({ default: false })
+  completedOnboarding: boolean; // Flag para verificar si completó el onboarding
+
   @ManyToMany(() => Team, team => team.coaches)
   teams: Team[];
+
+  @ApiProperty()
+  @Column({ nullable: true })
+  clubId: number;
+
+  @ManyToOne(() => Club, { nullable: true })
+  club: Club;
 
   @ApiProperty()
   @CreateDateColumn()

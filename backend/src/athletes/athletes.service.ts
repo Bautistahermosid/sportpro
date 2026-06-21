@@ -12,41 +12,52 @@ export class AthletesService {
     private athletesRepository: Repository<Athlete>,
   ) {}
 
-  async create(createAthleteDto: CreateAthleteDto): Promise<Athlete> {
-    const athlete = this.athletesRepository.create(createAthleteDto);
+  async create(createAthleteDto: CreateAthleteDto, clubId?: number): Promise<Athlete> {
+    const athlete = this.athletesRepository.create({
+      ...createAthleteDto,
+      clubId,
+    });
     return this.athletesRepository.save(athlete);
   }
 
-  async findAll(): Promise<Athlete[]> {
+  async findAll(clubId?: number): Promise<Athlete[]> {
+    const where = clubId ? { clubId } : {};
     return this.athletesRepository.find({
+      where,
       relations: ['user'],
     });
   }
 
-  async findOne(id: number): Promise<Athlete> {
+  async findOne(id: number, clubId?: number): Promise<Athlete> {
     const athlete = await this.athletesRepository.findOne({
       where: { id },
       relations: ['user'],
     });
-    if (!athlete) {
+    if (!athlete || (clubId && athlete.clubId !== clubId)) {
       throw new NotFoundException(`Deportista con ID ${id} no encontrado`);
     }
     return athlete;
   }
 
-  async findByUserId(userId: number): Promise<Athlete[]> {
+  async findByUserId(userId: number, clubId?: number): Promise<Athlete[]> {
+    const where: any = { userId };
+    if (clubId) {
+      where.clubId = clubId;
+    }
     return this.athletesRepository.find({
-      where: { userId },
+      where,
       relations: ['user'],
     });
   }
 
-  async update(id: number, updateAthleteDto: UpdateAthleteDto): Promise<Athlete> {
+  async update(id: number, updateAthleteDto: UpdateAthleteDto, clubId?: number): Promise<Athlete> {
+    await this.findOne(id, clubId); // Check access
     await this.athletesRepository.update(id, updateAthleteDto);
-    return this.findOne(id);
+    return this.findOne(id, clubId);
   }
 
-  async remove(id: number): Promise<void> {
+  async remove(id: number, clubId?: number): Promise<void> {
+    await this.findOne(id, clubId); // Check access
     const result = await this.athletesRepository.delete(id);
     if (result.affected === 0) {
       throw new NotFoundException(`Deportista con ID ${id} no encontrado`);

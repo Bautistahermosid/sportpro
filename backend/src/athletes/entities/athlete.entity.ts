@@ -1,6 +1,7 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn, OneToMany } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { User } from '../../users/entities/user.entity';
+import { Club } from '../../clubs/entities/club.entity';
 import { BiometricData } from '../../biometrics/entities/biometric-data.entity';
 import { MedicalRecord } from '../../medical-history/entities/medical-record.entity';
 
@@ -60,6 +61,13 @@ export class Athlete {
 
   @Column()
   userId: number;
+
+  @ApiProperty()
+  @Column({ nullable: true })
+  clubId: number;
+
+  @ManyToOne(() => Club, { nullable: true })
+  club: Club;
 
   @OneToMany(() => BiometricData, biometricData => biometricData.athlete)
   biometricData: BiometricData[];

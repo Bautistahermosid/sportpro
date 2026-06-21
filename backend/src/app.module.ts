@@ -4,6 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { TeamsModule } from './teams/teams.module';
+import { ClubsModule } from './clubs/clubs.module';
 import { AthletesModule } from './athletes/athletes.module';
 import { BiometricsModule } from './biometrics/biometrics.module';
 import { MedicalHistoryModule } from './medical-history/medical-history.module';
@@ -33,6 +34,7 @@ import { AppService } from './app.service';
     AuthModule,
     UsersModule,
     TeamsModule,
+    ClubsModule,
     AthletesModule,
     BiometricsModule,
     MedicalHistoryModule,

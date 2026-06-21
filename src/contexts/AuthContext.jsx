@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import userService from '../services/userService';
 
 const AuthContext = createContext();
 
@@ -65,6 +66,54 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const completeOnboarding = async (onboardingData) => {
+    try {
+      // Llamar a la API para completar el onboarding en el backend
+      const updatedUserFromApi = await userService.completeOnboarding(user.id, onboardingData);
+      
+      const updatedUser = {
+        ...user,
+        ...updatedUserFromApi,
+        isAuthenticated: true,
+        completedOnboarding: true
+      };
+      
+      setUser(updatedUser);
+      localStorage.setItem('sportsProUser', JSON.stringify(updatedUser));
+      
+      // Si se seleccionó un equipo en el onboarding, actualizarlo
+      if (onboardingData.teamId && user.teams) {
+        const team = user.teams.find(t => t.id === onboardingData.teamId);
+        if (team) {
+          setSelectedTeam(team);
+          localStorage.setItem('sportsProSelectedTeam', JSON.stringify(team));
+        }
+      }
+    } catch (error) {
+      console.error('Error al completar onboarding:', error);
+      // En caso de error, actualizar localmente de todas formas
+      const updatedUser = {
+        ...user,
+        ...onboardingData,
+        completedOnboarding: true
+      };
+      setUser(updatedUser);
+      localStorage.setItem('sportsProUser', JSON.stringify(updatedUser));
+      
+      if (onboardingData.teamId && user.teams) {
+        const team = user.teams.find(t => t.id === onboardingData.teamId);
+        if (team) {
+          setSelectedTeam(team);
+          localStorage.setItem('sportsProSelectedTeam', JSON.stringify(team));
+        }
+      }
+    }
+  };
+
+  const needsOnboarding = () => {
+    return user && user.isAuthenticated && !user.completedOnboarding;
+  };
+
   const logout = () => {
     setUser(null);
     setSelectedTeam(null);
@@ -129,6 +178,8 @@ export const AuthProvider = ({ children }) => {
     hasAccessToTeam,
     hasAccessToLocation,
     getTeamsByLocation,
+    completeOnboarding,
+    needsOnboarding,
     isLoading
   };
 

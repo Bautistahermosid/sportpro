@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, Area, AreaChart } from 'recharts';
-import { Activity, Calendar, TrendingUp, Heart, Zap, Target, Users, Stethoscope, Bell, Settings, Menu, X, Plus, MapPin, Clock, Flame, Trophy, LogOut, User, Loader2, AlertCircle, RefreshCw, Wifi, WifiOff, AlertTriangle, Shield, Clipboard, Video, ChevronDown } from 'lucide-react';
+import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, Area, AreaChart, PieChart, Pie, Cell } from 'recharts';
+import { Activity, Calendar, TrendingUp, Heart, Zap, Target, Users, Stethoscope, Bell, Settings, Menu, X, Plus, MapPin, Clock, Flame, Trophy, LogOut, User, Loader2, AlertCircle, RefreshCw, Wifi, WifiOff, AlertTriangle, Shield, Clipboard, Video, ChevronDown, Layout, Eye, EyeOff, GripVertical, Save, Trash2, Maximize2, Building2 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useCalendarEvents } from '../contexts/CalendarEventsContext';
 import CalendarView from './CalendarView';
@@ -12,7 +12,7 @@ import HistorialMedico from './HistorialMedico';
 import VideoAnalisis from './VideoAnalisis';
 import Configuracion from './Configuracion';
 import { getStandings, getFixtures, getPastFixtures, findLeagueByName, findTeamByName, searchLeaguesByCountry, getTeamsByLeague } from '../services/apiFootball';
-
+import GestionClubes from './GestionClubes';
 const MONTH_MAP = {
   ene: 0,
   feb: 1,
@@ -97,12 +97,94 @@ const formatRelativeTimeFromISO = (isoString) => {
   return 'Hace un momento';
 };
 
+// Función para obtener widgets por defecto
+const getDefaultWidgets = () => [
+  { id: 'stats', name: 'Estadísticas', visible: true, order: 0, size: 'full', type: 'default' },
+  { id: 'performance', name: 'Rendimiento del Equipo', visible: true, order: 1, size: 'large', type: 'default' },
+  { id: 'radar', name: 'Métricas de Rendimiento', visible: true, order: 2, size: 'small', type: 'default' },
+  { id: 'zones', name: 'Zonas del Campo', visible: true, order: 3, size: 'medium', type: 'default' },
+  { id: 'upcoming', name: 'Próximos Partidos', visible: true, order: 4, size: 'medium', type: 'default' },
+  { id: 'recent', name: 'Partidos Recientes', visible: true, order: 5, size: 'full', type: 'default' },
+];
+
+// Opciones de tamaño para widgets
+const widgetSizes = {
+  small: { cols: 'md:col-span-1 lg:col-span-1', label: 'Pequeño (1/4)' },
+  medium: { cols: 'md:col-span-2 lg:col-span-2', label: 'Mediano (2/4)' },
+  large: { cols: 'md:col-span-2 lg:col-span-3', label: 'Grande (3/4)' },
+  full: { cols: 'md:col-span-2 lg:col-span-4', label: 'Completo (4/4)' },
+};
+
+// Fuentes de datos disponibles para widgets personalizados
+const dataSourcesConfig = {
+  performanceData: {
+    label: 'Datos de Rendimiento',
+    fields: ['date', 'posesion', 'tiros', 'goles']
+  },
+  recentMatches: {
+    label: 'Partidos Recientes',
+    fields: ['opponent', 'result', 'date', 'possession', 'shots']
+  },
+  teamZones: {
+    label: 'Zonas del Campo',
+    fields: ['zone', 'tiempo']
+  },
+  stats: {
+    label: 'Estadísticas del Equipo',
+    fields: ['matchesPlayed', 'wins', 'draws', 'losses', 'goalsFor', 'goalsAgainst', 'points']
+  }
+};
+
+// Tipos de gráficos disponibles
+const chartTypes = [
+  { value: 'line', label: 'Línea', icon: '📈' },
+  { value: 'bar', label: 'Barras', icon: '📊' },
+  { value: 'area', label: 'Área', icon: '📉' },
+  { value: 'pie', label: 'Circular', icon: '🥧' },
+  { value: 'radar', label: 'Radar', icon: '🎯' },
+];
+
 const SportsDashboard = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState('dashboard');
   const { user, selectedTeam, selectTeam, logout, isCT, isDeportista, hasAccessToLocation } = useAuth();
   const { calendarEvents, addEvent } = useCalendarEvents();
   const [teamSelectorOpen, setTeamSelectorOpen] = useState(false);
+  
+  // Estados para gestión de widgets
+  const [showWidgetConfig, setShowWidgetConfig] = useState(false);
+  const [showNewWidgetModal, setShowNewWidgetModal] = useState(false);
+  const [draggedWidget, setDraggedWidget] = useState(null);
+  const [widgets, setWidgets] = useState(() => {
+    const saved = localStorage.getItem('dashboardWidgets');
+    if (saved) {
+      try {
+        const parsedWidgets = JSON.parse(saved);
+        // Migrar widgets antiguos sin el campo 'type'
+        const migratedWidgets = parsedWidgets.map(w => ({
+          ...w,
+          type: w.type || 'default' // Agregar type si no existe
+        }));
+        // Guardar la versión migrada
+        localStorage.setItem('dashboardWidgets', JSON.stringify(migratedWidgets));
+        return migratedWidgets;
+      } catch {
+        return getDefaultWidgets();
+      }
+    }
+    return getDefaultWidgets();
+  });
+  
+  // Estado para crear nuevo widget personalizado
+  const [newWidgetConfig, setNewWidgetConfig] = useState({
+    name: '',
+    dataSource: '',
+    chartType: 'line',
+    xAxis: '',
+    yAxis: '',
+    size: 'medium',
+    color: '#3b82f6'
+  });
   
   // Estados para datos de la API
   const [loading, setLoading] = useState(false);
@@ -296,6 +378,12 @@ const SportsDashboard = () => {
     }
   }, []);
 
+  // Debug: Log widgets cuando cambien
+  useEffect(() => {
+    console.log('Widgets actuales:', widgets);
+    console.log('Widgets visibles:', getVisibleWidgets());
+  }, [widgets]);
+
   // Cargar datos de la API (solo cuando useAPIData es true)
   const loadDataFromAPI = async () => {
     try {
@@ -445,6 +533,285 @@ const SportsDashboard = () => {
     
     setPlayersOnField(newPlayersOnField);
     setSelectedFormation(formation);
+  };
+
+  // Funciones para gestión de widgets
+  const toggleWidgetVisibility = (widgetId) => {
+    setWidgets(prev => {
+      const updated = prev.map(w => 
+        w.id === widgetId ? { ...w, visible: !w.visible } : w
+      );
+      localStorage.setItem('dashboardWidgets', JSON.stringify(updated));
+      return updated;
+    });
+  };
+
+  const handleWidgetDragStart = (widget) => {
+    setDraggedWidget(widget);
+  };
+
+  const handleWidgetDragOver = (e) => {
+    e.preventDefault();
+  };
+
+  const handleWidgetDrop = (targetWidget) => {
+    if (!draggedWidget || draggedWidget.id === targetWidget.id) {
+      setDraggedWidget(null);
+      return;
+    }
+
+    setWidgets(prev => {
+      const draggedIndex = prev.findIndex(w => w.id === draggedWidget.id);
+      const targetIndex = prev.findIndex(w => w.id === targetWidget.id);
+      
+      const updated = [...prev];
+      const [removed] = updated.splice(draggedIndex, 1);
+      updated.splice(targetIndex, 0, removed);
+      
+      // Actualizar el orden
+      const reordered = updated.map((w, idx) => ({ ...w, order: idx }));
+      
+      localStorage.setItem('dashboardWidgets', JSON.stringify(reordered));
+      return reordered;
+    });
+    
+    setDraggedWidget(null);
+  };
+
+  const resetWidgets = () => {
+    const defaultWidgets = getDefaultWidgets();
+    setWidgets(defaultWidgets);
+    localStorage.setItem('dashboardWidgets', JSON.stringify(defaultWidgets));
+  };
+
+  const saveWidgetConfig = () => {
+    setShowWidgetConfig(false);
+  };
+
+  const getVisibleWidgets = () => {
+    return widgets
+      .filter(w => w.visible)
+      .sort((a, b) => a.order - b.order);
+  };
+
+  // Funciones para widgets personalizados
+  const handleNewWidgetChange = (field) => (event) => {
+    setNewWidgetConfig(prev => ({
+      ...prev,
+      [field]: event.target.value,
+    }));
+  };
+
+  const createCustomWidget = () => {
+    if (!newWidgetConfig.name || !newWidgetConfig.dataSource || !newWidgetConfig.xAxis || !newWidgetConfig.yAxis) {
+      alert('Por favor completa todos los campos requeridos');
+      return;
+    }
+
+    const newWidget = {
+      id: `custom-${Date.now()}`,
+      name: newWidgetConfig.name,
+      visible: true,
+      order: widgets.length,
+      size: newWidgetConfig.size,
+      type: 'custom',
+      config: {
+        dataSource: newWidgetConfig.dataSource,
+        chartType: newWidgetConfig.chartType,
+        xAxis: newWidgetConfig.xAxis,
+        yAxis: newWidgetConfig.yAxis,
+        color: newWidgetConfig.color
+      }
+    };
+
+    setWidgets(prev => {
+      const updated = [...prev, newWidget];
+      localStorage.setItem('dashboardWidgets', JSON.stringify(updated));
+      return updated;
+    });
+
+    setShowNewWidgetModal(false);
+    setNewWidgetConfig({
+      name: '',
+      dataSource: '',
+      chartType: 'line',
+      xAxis: '',
+      yAxis: '',
+      size: 'medium',
+      color: '#3b82f6'
+    });
+  };
+
+  const deleteCustomWidget = (widgetId) => {
+    setWidgets(prev => {
+      const updated = prev.filter(w => w.id !== widgetId);
+      localStorage.setItem('dashboardWidgets', JSON.stringify(updated));
+      return updated;
+    });
+  };
+
+  const changeWidgetSize = (widgetId, newSize) => {
+    setWidgets(prev => {
+      const updated = prev.map(w => 
+        w.id === widgetId ? { ...w, size: newSize } : w
+      );
+      localStorage.setItem('dashboardWidgets', JSON.stringify(updated));
+      return updated;
+    });
+  };
+
+  // Función para obtener datos del widget personalizado
+  const getCustomWidgetData = (config) => {
+    const dataSource = config.dataSource;
+    let data = [];
+
+    switch (dataSource) {
+      case 'performanceData':
+        data = performanceData;
+        break;
+      case 'recentMatches':
+        data = recentMatches.map((match, idx) => ({
+          ...match,
+          index: idx + 1,
+          goalsScored: parseInt(match.result?.split('-')[0] || 0),
+          goalsConceded: parseInt(match.result?.split('-')[1] || 0)
+        }));
+        break;
+      case 'teamZones':
+        data = teamZones;
+        break;
+      case 'stats':
+        data = [currentTeamInfo];
+        break;
+      default:
+        data = [];
+    }
+
+    return data;
+  };
+
+  // Componente para renderizar widget personalizado
+  const CustomWidget = ({ widget }) => {
+    const data = getCustomWidgetData(widget.config);
+    const { chartType, xAxis, yAxis, color } = widget.config;
+
+    const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'];
+
+    const renderChart = () => {
+      if (!data || data.length === 0) {
+        return (
+          <div className="flex items-center justify-center h-64 text-gray-400">
+            <p>No hay datos disponibles</p>
+          </div>
+        );
+      }
+
+      switch (chartType) {
+        case 'line':
+          return (
+            <ResponsiveContainer width="100%" height={300}>
+              <LineChart data={data}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                <XAxis dataKey={xAxis} stroke="#9ca3af" />
+                <YAxis stroke="#9ca3af" />
+                <Tooltip contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #374151' }} />
+                <Legend />
+                <Line type="monotone" dataKey={yAxis} stroke={color} strokeWidth={2} dot={{ fill: color }} />
+              </LineChart>
+            </ResponsiveContainer>
+          );
+
+        case 'bar':
+          return (
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={data}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                <XAxis dataKey={xAxis} stroke="#9ca3af" />
+                <YAxis stroke="#9ca3af" />
+                <Tooltip contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #374151' }} />
+                <Legend />
+                <Bar dataKey={yAxis} fill={color} radius={[8, 8, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          );
+
+        case 'area':
+          return (
+            <ResponsiveContainer width="100%" height={300}>
+              <AreaChart data={data}>
+                <defs>
+                  <linearGradient id={`color-${widget.id}`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor={color} stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor={color} stopOpacity={0}/>
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                <XAxis dataKey={xAxis} stroke="#9ca3af" />
+                <YAxis stroke="#9ca3af" />
+                <Tooltip contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #374151' }} />
+                <Legend />
+                <Area type="monotone" dataKey={yAxis} stroke={color} fillOpacity={1} fill={`url(#color-${widget.id})`} />
+              </AreaChart>
+            </ResponsiveContainer>
+          );
+
+        case 'pie':
+          return (
+            <ResponsiveContainer width="100%" height={300}>
+              <PieChart>
+                <Pie
+                  data={data}
+                  dataKey={yAxis}
+                  nameKey={xAxis}
+                  cx="50%"
+                  cy="50%"
+                  outerRadius={80}
+                  label
+                >
+                  {data.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #374151' }} />
+                <Legend />
+              </PieChart>
+            </ResponsiveContainer>
+          );
+
+        case 'radar':
+          return (
+            <ResponsiveContainer width="100%" height={300}>
+              <RadarChart data={data}>
+                <PolarGrid stroke="#374151" />
+                <PolarAngleAxis dataKey={xAxis} stroke="#9ca3af" />
+                <PolarRadiusAxis stroke="#9ca3af" />
+                <Radar name={yAxis} dataKey={yAxis} stroke={color} fill={color} fillOpacity={0.5} />
+                <Legend />
+              </RadarChart>
+            </ResponsiveContainer>
+          );
+
+        default:
+          return <p className="text-gray-400">Tipo de gráfico no soportado</p>;
+      }
+    };
+
+    return (
+      <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
+        <div className="flex items-center justify-between mb-6">
+          <h3 className="text-xl font-bold flex items-center gap-2">
+            <GripVertical size={20} className="text-gray-600" />
+            {widget.name}
+          </h3>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-gray-400 bg-purple-500/20 text-purple-300 px-2 py-1 rounded">
+              Personalizado
+            </span>
+          </div>
+        </div>
+        {renderChart()}
+      </div>
+    );
   };
 
   const handleDragStart = (player) => {
@@ -780,6 +1147,7 @@ const SportsDashboard = () => {
                 <NavItem icon={Users} label="Social" active={activeTab === 'social'} onClick={() => setActiveTab('social')} />
                 <NavItem icon={Clipboard} label="Alineación" active={activeTab === 'lineup'} onClick={() => setActiveTab('lineup')} />
                 <NavItem icon={Video} label="Video Análisis" active={activeTab === 'video'} onClick={() => setActiveTab('video')} />
+                <NavItem icon={Building2} label="Clubes" active={activeTab === 'clubes'} onClick={() => setActiveTab('clubes')} />
               </>
             )}
             <NavItem icon={Stethoscope} label="Historial Médico" active={activeTab === 'medical'} onClick={() => setActiveTab('medical')} />
@@ -872,6 +1240,17 @@ const SportsDashboard = () => {
                   </>
                 )}
               </button>
+              {/* Botón para configurar widgets del dashboard */}
+              {activeTab === 'dashboard' && (
+                <button
+                  onClick={() => setShowWidgetConfig(true)}
+                  className="px-4 py-2 rounded-lg flex items-center gap-2 transition-colors bg-purple-600 hover:bg-purple-700 text-white"
+                  title="Personalizar Dashboard"
+                >
+                  <Layout size={20} />
+                  Widgets
+                </button>
+              )}
               {isCT() && (
                 <button
                   type="button"
@@ -998,176 +1377,247 @@ const SportsDashboard = () => {
                 </div>
               ) : (
                 <>
-              {/* Stats Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-            {stats.map((stat, idx) => (
-              <div key={idx} className="bg-gray-900 rounded-xl p-6 border border-gray-800 hover:border-gray-700 transition-colors">
-                <div className="flex items-center justify-between mb-4">
-                  <div className={`${stat.color} p-3 rounded-lg`}>
-                    <stat.icon size={24} className="text-white" />
-                  </div>
-                  <span className="text-green-400 text-sm font-semibold">{stat.change}</span>
-                </div>
-                <p className="text-gray-400 text-sm mb-1">{stat.label}</p>
-                <p className="text-3xl font-bold">{stat.value}</p>
+              {/* Widgets Configurables */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 auto-rows-min">
+                {getVisibleWidgets().map((widget) => {
+                  // Determinar las columnas según el tamaño
+                  let colSpan = '';
+                  switch(widget.size) {
+                    case 'small':
+                      colSpan = 'md:col-span-1 lg:col-span-1'; // 1 columna
+                      break;
+                    case 'medium':
+                      colSpan = 'md:col-span-2 lg:col-span-2'; // 2 columnas
+                      break;
+                    case 'large':
+                      colSpan = 'md:col-span-2 lg:col-span-3'; // 3 columnas
+                      break;
+                    case 'full':
+                      colSpan = 'md:col-span-2 lg:col-span-4'; // 4 columnas (ancho completo)
+                      break;
+                    default:
+                      colSpan = 'md:col-span-2 lg:col-span-2';
+                      break;
+                  }
+
+                  return (
+                    <div
+                      key={widget.id}
+                      draggable
+                      onDragStart={() => handleWidgetDragStart(widget)}
+                      onDragOver={handleWidgetDragOver}
+                      onDrop={() => handleWidgetDrop(widget)}
+                      className={`cursor-move ${colSpan}`}
+                    >
+                    {/* Widget Personalizado */}
+                    {widget.type === 'custom' && (
+                      <CustomWidget widget={widget} />
+                    )}
+
+                    {/* Widget: Estadísticas */}
+                    {widget.id === 'stats' && widget.type === 'default' && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        {stats.map((stat, idx) => (
+                          <div key={idx} className="bg-gray-900 rounded-xl p-6 border border-gray-800 hover:border-gray-700 transition-colors">
+                            <div className="flex items-center justify-between mb-4">
+                              <div className={`${stat.color} p-3 rounded-lg`}>
+                                <stat.icon size={24} className="text-white" />
+                              </div>
+                              <span className="text-green-400 text-sm font-semibold">{stat.change}</span>
+                            </div>
+                            <p className="text-gray-400 text-sm mb-1">{stat.label}</p>
+                            <p className="text-3xl font-bold">{stat.value}</p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Widget: Rendimiento */}
+                    {widget.id === 'performance' && widget.type === 'default' && (
+                      <div className="bg-gray-900 rounded-xl p-6 border border-gray-800 relative">
+                        <div className="absolute top-2 right-2 text-[10px] text-gray-600 bg-gray-800 px-2 py-1 rounded opacity-50 hover:opacity-100 transition-opacity">
+                          {widgetSizes[widget.size]?.label}
+                        </div>
+                        <div className="flex items-center justify-between mb-6">
+                          <h3 className="text-xl font-bold flex items-center gap-2">
+                            <GripVertical size={20} className="text-gray-600" />
+                            {isCT() ? 'Rendimiento del Equipo' : 'Mi Rendimiento'}
+                          </h3>
+                          <select className="bg-gray-800 text-white px-3 py-1 rounded-lg border border-gray-700">
+                            <option>Última semana</option>
+                            <option>Último mes</option>
+                            <option>Último año</option>
+                          </select>
+                        </div>
+                        <ResponsiveContainer width="100%" height={300}>
+                          <AreaChart data={performanceData.length > 0 ? performanceData : [
+                            { date: 'Sin datos', posesion: 0, tiros: 0, goles: 0 }
+                          ]}>
+                            <defs>
+                              <linearGradient id="colorRendimiento" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
+                                <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                              </linearGradient>
+                              <linearGradient id="colorFatiga" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="5%" stopColor="#ef4444" stopOpacity={0.3}/>
+                                <stop offset="95%" stopColor="#ef4444" stopOpacity={0}/>
+                              </linearGradient>
+                            </defs>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                            <XAxis dataKey="date" stroke="#9ca3af" />
+                            <YAxis stroke="#9ca3af" />
+                            <Tooltip contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #374151' }} />
+                            <Legend />
+                            <Area type="monotone" dataKey="posesion" stroke="#3b82f6" fillOpacity={1} fill="url(#colorRendimiento)" />
+                            <Area type="monotone" dataKey="tiros" stroke="#ef4444" fillOpacity={1} fill="url(#colorFatiga)" />
+                          </AreaChart>
+                        </ResponsiveContainer>
+                      </div>
+                    )}
+
+                    {/* Widget: Radar */}
+                    {widget.id === 'radar' && widget.type === 'default' && (
+                      <div className="bg-gray-900 rounded-xl p-6 border border-gray-800 relative">
+                        <div className="absolute top-2 right-2 text-[10px] text-gray-600 bg-gray-800 px-2 py-1 rounded opacity-50 hover:opacity-100 transition-opacity">
+                          {widgetSizes[widget.size]?.label}
+                        </div>
+                        <h3 className="text-xl font-bold mb-6 flex items-center gap-2">
+                          <GripVertical size={20} className="text-gray-600" />
+                          Métricas de Rendimiento
+                        </h3>
+                        <ResponsiveContainer width="100%" height={300}>
+                          <RadarChart data={radarData}>
+                            <PolarGrid stroke="#374151" />
+                            <PolarAngleAxis dataKey="metric" stroke="#9ca3af" />
+                            <PolarRadiusAxis stroke="#9ca3af" />
+                            <Radar name="Actual" dataKey="value" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.5} />
+                          </RadarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    )}
+
+                    {/* Widget: Zonas */}
+                    {widget.id === 'zones' && widget.type === 'default' && (
+                      <div className="bg-gray-900 rounded-xl p-6 border border-gray-800 relative">
+                        <div className="absolute top-2 right-2 text-[10px] text-gray-600 bg-gray-800 px-2 py-1 rounded opacity-50 hover:opacity-100 transition-opacity">
+                          {widgetSizes[widget.size]?.label}
+                        </div>
+                        <h3 className="text-xl font-bold mb-6 flex items-center gap-2">
+                          <GripVertical size={20} className="text-gray-600" />
+                          {isCT() ? 'Zonas del Campo' : 'Mi Actividad por Zona'}
+                        </h3>
+                        <ResponsiveContainer width="100%" height={300}>
+                          <BarChart data={teamZones} layout="vertical">
+                            <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                            <XAxis type="number" stroke="#9ca3af" />
+                            <YAxis dataKey="zone" type="category" stroke="#9ca3af" width={80} />
+                            <Tooltip contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #374151' }} />
+                            <Bar dataKey="tiempo" fill="#3b82f6" radius={[0, 8, 8, 0]} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    )}
+
+                    {/* Widget: Próximos Partidos */}
+                    {widget.id === 'upcoming' && widget.type === 'default' && (
+                      <div className="bg-gray-900 rounded-xl p-6 border border-gray-800 relative">
+                        <div className="absolute top-2 right-2 text-[10px] text-gray-600 bg-gray-800 px-2 py-1 rounded opacity-50 hover:opacity-100 transition-opacity">
+                          {widgetSizes[widget.size]?.label}
+                        </div>
+                        <h3 className="text-xl font-bold mb-6 flex items-center gap-2">
+                          <GripVertical size={20} className="text-gray-600" />
+                          {isCT() ? 'Próximos Partidos' : 'Mis Próximos Partidos'}
+                        </h3>
+                        <div className="space-y-4">
+                          {displayedUpcomingMatches.length > 0 ? displayedUpcomingMatches.slice(0, 3).map(match => (
+                            <div
+                              key={match.id || `${match.opponent}-${match.date}-${match.time}`}
+                              onClick={() => setActiveTab('calendar')}
+                              className="bg-gray-800 rounded-lg p-4 border border-gray-700 hover:border-blue-500 transition-colors cursor-pointer"
+                            >
+                              <div className="flex items-center justify-between mb-2">
+                                <h4 className="font-semibold text-lg">{match.opponent}</h4>
+                                <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                                  match.importance === 'Alta' ? 'bg-red-500/20 text-red-400' :
+                                  match.importance === 'Media' ? 'bg-yellow-500/20 text-yellow-400' :
+                                  'bg-green-500/20 text-green-400'
+                                }`}>
+                                  {match.importance}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-4 text-sm text-gray-400 flex-wrap">
+                                <span className="flex items-center gap-1">
+                                  <Calendar size={16} />
+                                  {match.date}
+                                </span>
+                                <span className="flex items-center gap-1">
+                                  <Clock size={16} />
+                                  {match.time}
+                                </span>
+                                <span className="flex items-center gap-1">
+                                  <MapPin size={16} />
+                                  {match.venue}
+                                </span>
+                              </div>
+                            </div>
+                          )) : (
+                            <div className="text-center py-8 text-gray-400">
+                              <p>No hay partidos próximos disponibles</p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Widget: Partidos Recientes */}
+                    {widget.id === 'recent' && widget.type === 'default' && (
+                      <div className="bg-gray-900 rounded-xl p-6 border border-gray-800 relative">
+                        <div className="absolute top-2 right-2 text-[10px] text-gray-600 bg-gray-800 px-2 py-1 rounded opacity-50 hover:opacity-100 transition-opacity">
+                          {widgetSizes[widget.size]?.label}
+                        </div>
+                        <h3 className="text-xl font-bold mb-6 flex items-center gap-2">
+                          <GripVertical size={20} className="text-gray-600" />
+                          {isCT() ? 'Partidos Recientes' : 'Mis Partidos Recientes'}
+                        </h3>
+                        <div className="space-y-4">
+                          {recentMatches.length > 0 ? recentMatches.map((match, idx) => (
+                            <div key={idx} className="flex items-center justify-between p-4 bg-gray-800 rounded-lg border border-gray-700 hover:border-blue-500 transition-colors cursor-pointer">
+                              <div className="flex items-center gap-4">
+                                <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                                  <Trophy size={24} />
+                                </div>
+                                <div>
+                                  <h4 className="font-semibold">{match.opponent}</h4>
+                                  <p className="text-sm text-gray-400">{match.date}</p>
+                                </div>
+                              </div>
+                              <div className="flex gap-6 text-sm">
+                                <div>
+                                  <p className="text-gray-400">Resultado</p>
+                                  <p className="font-semibold">{match.result}</p>
+                                </div>
+                                <div>
+                                  <p className="text-gray-400">Posesión</p>
+                                  <p className="font-semibold">{match.possession}</p>
+                                </div>
+                                <div>
+                                  <p className="text-gray-400">Tiros</p>
+                                  <p className="font-semibold">{match.shots}</p>
+                                </div>
+                              </div>
+                            </div>
+                          )) : (
+                            <div className="text-center py-8 text-gray-400">
+                              <p>No hay partidos recientes disponibles</p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                    </div>
+                  );
+                })}
               </div>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-            {/* Performance Chart */}
-            <div className="lg:col-span-2 bg-gray-900 rounded-xl p-6 border border-gray-800">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-bold">{isCT() ? 'Rendimiento del Equipo' : 'Mi Rendimiento'}</h3>
-                <select className="bg-gray-800 text-white px-3 py-1 rounded-lg border border-gray-700">
-                  <option>Última semana</option>
-                  <option>Último mes</option>
-                  <option>Último año</option>
-                </select>
-              </div>
-              <ResponsiveContainer width="100%" height={300}>
-                <AreaChart data={performanceData.length > 0 ? performanceData : [
-                  { date: 'Sin datos', posesion: 0, tiros: 0, goles: 0 }
-                ]}>
-                  <defs>
-                    <linearGradient id="colorRendimiento" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
-                      <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
-                    </linearGradient>
-                    <linearGradient id="colorFatiga" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#ef4444" stopOpacity={0.3}/>
-                      <stop offset="95%" stopColor="#ef4444" stopOpacity={0}/>
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                  <XAxis dataKey="date" stroke="#9ca3af" />
-                  <YAxis stroke="#9ca3af" />
-                  <Tooltip contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #374151' }} />
-                  <Legend />
-                  <Area type="monotone" dataKey="posesion" stroke="#3b82f6" fillOpacity={1} fill="url(#colorRendimiento)" />
-                  <Area type="monotone" dataKey="tiros" stroke="#ef4444" fillOpacity={1} fill="url(#colorFatiga)" />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-
-            {/* Radar Chart */}
-            <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
-              <h3 className="text-xl font-bold mb-6">Métricas de Rendimiento</h3>
-              <ResponsiveContainer width="100%" height={300}>
-                <RadarChart data={radarData}>
-                  <PolarGrid stroke="#374151" />
-                  <PolarAngleAxis dataKey="metric" stroke="#9ca3af" />
-                  <PolarRadiusAxis stroke="#9ca3af" />
-                  <Radar name="Actual" dataKey="value" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.5} />
-                </RadarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Training Zones */}
-            <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
-              <h3 className="text-xl font-bold mb-6">{isCT() ? 'Zonas del Campo' : 'Mi Actividad por Zona'}</h3>
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={teamZones} layout="vertical">
-                  <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                  <XAxis type="number" stroke="#9ca3af" />
-                  <YAxis dataKey="zone" type="category" stroke="#9ca3af" width={80} />
-                  <Tooltip contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #374151' }} />
-                  <Bar dataKey="tiempo" fill="#3b82f6" radius={[0, 8, 8, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-
-            {/* Upcoming Trainings */}
-            <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
-              <h3 className="text-xl font-bold mb-6">{isCT() ? 'Próximos Partidos' : 'Mis Próximos Partidos'}</h3>
-              <div className="space-y-4">
-                {displayedUpcomingMatches.length > 0 ? displayedUpcomingMatches.map(match => (
-                  <div
-                    key={match.id || `${match.opponent}-${match.date}-${match.time}`}
-                    onClick={() => setActiveTab('calendar')}
-                    className="bg-gray-800 rounded-lg p-4 border border-gray-700 hover:border-blue-500 transition-colors cursor-pointer"
-                  >
-                    <div className="flex items-center justify-between mb-2">
-                      <h4 className="font-semibold text-lg">{match.opponent}</h4>
-                      <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                        match.importance === 'Alta' ? 'bg-red-500/20 text-red-400' :
-                        match.importance === 'Media' ? 'bg-yellow-500/20 text-yellow-400' :
-                        'bg-green-500/20 text-green-400'
-                      }`}>
-                        {match.importance}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-4 text-sm text-gray-400">
-                      <span className="flex items-center gap-1">
-                        <Calendar size={16} />
-                        {match.date}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Clock size={16} />
-                        {match.time}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <MapPin size={16} />
-                        {match.venue}
-                      </span>
-                      <span className="px-2 py-1 rounded-full bg-blue-500/20 text-blue-400 text-xs">
-                        {match.type || 'Calendario'}
-                      </span>
-                      {match.source === 'calendar' && (
-                        <span className="px-2 py-1 rounded-full bg-purple-500/20 text-purple-300 text-xs">
-                          Desde Calendario
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                )) : (
-                  <div className="text-center py-8 text-gray-400">
-                    <p>No hay partidos próximos disponibles</p>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Recent Matches */}
-          <div className="mt-6 bg-gray-900 rounded-xl p-6 border border-gray-800">
-            <h3 className="text-xl font-bold mb-6">{isCT() ? 'Partidos Recientes' : 'Mis Partidos Recientes'}</h3>
-            <div className="space-y-4">
-              {recentMatches.length > 0 ? recentMatches.map((match, idx) => (
-                <div key={idx} className="flex items-center justify-between p-4 bg-gray-800 rounded-lg border border-gray-700 hover:border-blue-500 transition-colors cursor-pointer">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
-                      <Trophy size={24} />
-                    </div>
-                    <div>
-                      <h4 className="font-semibold">{match.opponent}</h4>
-                      <p className="text-sm text-gray-400">{match.date}</p>
-                    </div>
-                  </div>
-                  <div className="flex gap-6 text-sm">
-                    <div>
-                      <p className="text-gray-400">Resultado</p>
-                      <p className="font-semibold">{match.result}</p>
-                    </div>
-                    <div>
-                      <p className="text-gray-400">Posesión</p>
-                      <p className="font-semibold">{match.possession}</p>
-                    </div>
-                    <div>
-                      <p className="text-gray-400">Tiros</p>
-                      <p className="font-semibold">{match.shots}</p>
-                    </div>
-                  </div>
-                </div>
-              )) : (
-                <div className="text-center py-8 text-gray-400">
-                  <p>No hay partidos recientes disponibles</p>
-                </div>
-              )}
-            </div>
-          </div>
                 </>
               )}
             </>
@@ -1445,6 +1895,10 @@ const SportsDashboard = () => {
             <VideoAnalisis />
           )}
 
+          {activeTab === 'clubes' && isCT() && (
+            <GestionClubes />
+          )}
+
           {activeTab === 'settings' && (
             <Configuracion />
           )}
@@ -1567,6 +2021,368 @@ const SportsDashboard = () => {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+
+        {/* Modal de Configuración de Widgets */}
+        {showWidgetConfig && (
+          <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+            <div className="bg-gray-900 border border-gray-800 rounded-xl w-full max-w-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between mb-6">
+                <div>
+                  <h3 className="text-2xl font-bold text-white flex items-center gap-2">
+                    <Layout className="text-purple-500" />
+                    Personalizar Dashboard
+                  </h3>
+                  <p className="text-sm text-gray-400 mt-1">Activa o desactiva widgets y arrastra para reordenarlos</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowWidgetConfig(false)}
+                  className="text-gray-400 hover:text-white transition-colors"
+                >
+                  <X size={24} />
+                </button>
+              </div>
+
+              <div className="space-y-3 mb-6">
+                {widgets.map((widget) => (
+                  <div
+                    key={widget.id}
+                    draggable
+                    onDragStart={() => handleWidgetDragStart(widget)}
+                    onDragOver={handleWidgetDragOver}
+                    onDrop={() => handleWidgetDrop(widget)}
+                    className={`bg-gray-800 rounded-lg p-4 border-2 transition-all cursor-move ${
+                      widget.visible 
+                        ? 'border-blue-500/50 hover:border-blue-500' 
+                        : 'border-gray-700 opacity-60 hover:border-gray-600'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3 flex-wrap">
+                      <div className="flex items-center gap-3">
+                        <GripVertical size={20} className="text-gray-500" />
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h4 className="font-semibold text-white">{widget.name}</h4>
+                            {widget.type === 'custom' && (
+                              <span className="text-xs bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded">
+                                Personalizado
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-gray-400">Orden: {widget.order + 1} • Tamaño: {widgetSizes[widget.size]?.label || 'Mediano'}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {/* Selector de tamaño */}
+                        <select
+                          value={widget.size}
+                          onChange={(e) => changeWidgetSize(widget.id, e.target.value)}
+                          className="bg-gray-700 text-white px-3 py-2 rounded-lg border border-gray-600 text-sm focus:outline-none focus:border-blue-500"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {Object.entries(widgetSizes).map(([key, value]) => (
+                            <option key={key} value={key}>{value.label}</option>
+                          ))}
+                        </select>
+                        
+                        {/* Botón de eliminar para widgets personalizados */}
+                        {widget.type === 'custom' && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (window.confirm(`¿Eliminar el widget "${widget.name}"?`)) {
+                                deleteCustomWidget(widget.id);
+                              }
+                            }}
+                            className="p-2 bg-red-600 hover:bg-red-700 rounded-lg transition-colors"
+                            title="Eliminar widget"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        )}
+                        
+                        {/* Botón de visibilidad */}
+                        <button
+                          onClick={() => toggleWidgetVisibility(widget.id)}
+                          className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${
+                            widget.visible
+                              ? 'bg-green-600 hover:bg-green-700 text-white'
+                              : 'bg-gray-700 hover:bg-gray-600 text-gray-300'
+                          }`}
+                        >
+                          {widget.visible ? (
+                            <>
+                              <Eye size={16} />
+                              Visible
+                            </>
+                          ) : (
+                            <>
+                              <EyeOff size={16} />
+                              Oculto
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mb-6">
+                <button
+                  onClick={() => {
+                    setShowWidgetConfig(false);
+                    setShowNewWidgetModal(true);
+                  }}
+                  className="w-full py-3 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 rounded-lg text-white font-semibold flex items-center justify-center gap-2 transition-all"
+                >
+                  <Plus size={20} />
+                  Crear Widget Personalizado
+                </button>
+              </div>
+
+              <div className="flex flex-col sm:flex-row justify-between gap-3 pt-4 border-t border-gray-800">
+                <button
+                  type="button"
+                  onClick={resetWidgets}
+                  className="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg text-white transition-colors flex items-center justify-center gap-2"
+                >
+                  <RefreshCw size={16} />
+                  Restaurar por defecto
+                </button>
+                <div className="flex gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowWidgetConfig(false)}
+                    className="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-gray-200 transition-colors"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={saveWidgetConfig}
+                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg text-white transition-colors flex items-center gap-2"
+                  >
+                    <Save size={16} />
+                    Guardar cambios
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-6 bg-blue-500/10 border border-blue-500/30 rounded-lg p-4">
+                <p className="text-sm text-blue-300">
+                  <strong>Tip:</strong> Arrastra los widgets para cambiar su orden en el dashboard. Los widgets ocultos no se mostrarán pero puedes reactivarlos en cualquier momento.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Modal para Crear Widget Personalizado */}
+        {showNewWidgetModal && (
+          <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+            <div className="bg-gray-900 border border-gray-800 rounded-xl w-full max-w-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between mb-6">
+                <div>
+                  <h3 className="text-2xl font-bold text-white flex items-center gap-2">
+                    <Plus className="text-purple-500" />
+                    Crear Widget Personalizado
+                  </h3>
+                  <p className="text-sm text-gray-400 mt-1">Crea un gráfico personalizado cruzando datos de la app</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowNewWidgetModal(false)}
+                  className="text-gray-400 hover:text-white transition-colors"
+                >
+                  <X size={24} />
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                {/* Nombre del Widget */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    Nombre del Widget <span className="text-red-400">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={newWidgetConfig.name}
+                    onChange={handleNewWidgetChange('name')}
+                    placeholder="Ej: Análisis de Goles por Partido"
+                    className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-purple-500"
+                  />
+                </div>
+
+                {/* Fuente de Datos */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    Fuente de Datos <span className="text-red-400">*</span>
+                  </label>
+                  <select
+                    value={newWidgetConfig.dataSource}
+                    onChange={handleNewWidgetChange('dataSource')}
+                    className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-purple-500"
+                  >
+                    <option value="">Selecciona una fuente...</option>
+                    {Object.entries(dataSourcesConfig).map(([key, config]) => (
+                      <option key={key} value={key}>{config.label}</option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Campos disponibles */}
+                {newWidgetConfig.dataSource && (
+                  <div className="bg-gray-800/50 border border-gray-700 rounded-lg p-4">
+                    <p className="text-sm text-gray-300 mb-2">
+                      <strong>Campos disponibles:</strong>
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {dataSourcesConfig[newWidgetConfig.dataSource]?.fields.map((field) => (
+                        <span
+                          key={field}
+                          className="px-3 py-1 bg-blue-500/20 text-blue-300 rounded-full text-sm"
+                        >
+                          {field}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Eje X */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                      Eje X (Categorías) <span className="text-red-400">*</span>
+                    </label>
+                    <select
+                      value={newWidgetConfig.xAxis}
+                      onChange={handleNewWidgetChange('xAxis')}
+                      className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-purple-500"
+                      disabled={!newWidgetConfig.dataSource}
+                    >
+                      <option value="">Selecciona campo X...</option>
+                      {newWidgetConfig.dataSource && 
+                        dataSourcesConfig[newWidgetConfig.dataSource]?.fields.map((field) => (
+                          <option key={field} value={field}>{field}</option>
+                        ))
+                      }
+                    </select>
+                  </div>
+
+                  {/* Eje Y */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                      Eje Y (Valores) <span className="text-red-400">*</span>
+                    </label>
+                    <select
+                      value={newWidgetConfig.yAxis}
+                      onChange={handleNewWidgetChange('yAxis')}
+                      className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-purple-500"
+                      disabled={!newWidgetConfig.dataSource}
+                    >
+                      <option value="">Selecciona campo Y...</option>
+                      {newWidgetConfig.dataSource && 
+                        dataSourcesConfig[newWidgetConfig.dataSource]?.fields.map((field) => (
+                          <option key={field} value={field}>{field}</option>
+                        ))
+                      }
+                    </select>
+                  </div>
+                </div>
+
+                {/* Tipo de Gráfico */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    Tipo de Gráfico <span className="text-red-400">*</span>
+                  </label>
+                  <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                    {chartTypes.map((chart) => (
+                      <button
+                        key={chart.value}
+                        type="button"
+                        onClick={() => setNewWidgetConfig(prev => ({ ...prev, chartType: chart.value }))}
+                        className={`p-4 rounded-lg border-2 transition-all ${
+                          newWidgetConfig.chartType === chart.value
+                            ? 'border-purple-500 bg-purple-500/20'
+                            : 'border-gray-700 bg-gray-800 hover:border-gray-600'
+                        }`}
+                      >
+                        <div className="text-3xl mb-1">{chart.icon}</div>
+                        <div className="text-sm font-medium text-white">{chart.label}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Tamaño */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                      Tamaño del Widget
+                    </label>
+                    <select
+                      value={newWidgetConfig.size}
+                      onChange={handleNewWidgetChange('size')}
+                      className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-purple-500"
+                    >
+                      {Object.entries(widgetSizes).map(([key, value]) => (
+                        <option key={key} value={key}>{value.label}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Color */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                      Color del Gráfico
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        type="color"
+                        value={newWidgetConfig.color}
+                        onChange={handleNewWidgetChange('color')}
+                        className="w-16 h-10 bg-gray-800 border border-gray-700 rounded-lg cursor-pointer"
+                      />
+                      <input
+                        type="text"
+                        value={newWidgetConfig.color}
+                        onChange={handleNewWidgetChange('color')}
+                        className="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-purple-500"
+                        placeholder="#3b82f6"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-6 border-t border-gray-800 mt-6">
+                <button
+                  type="button"
+                  onClick={() => setShowNewWidgetModal(false)}
+                  className="px-6 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-gray-200 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={createCustomWidget}
+                  className="px-6 py-2 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 rounded-lg text-white font-semibold transition-all flex items-center gap-2"
+                >
+                  <Save size={16} />
+                  Crear Widget
+                </button>
+              </div>
+
+              <div className="mt-4 bg-purple-500/10 border border-purple-500/30 rounded-lg p-4">
+                <p className="text-sm text-purple-300">
+                  <strong>💡 Tip:</strong> Los widgets personalizados te permiten crear visualizaciones únicas cruzando cualquier dato de la aplicación. Experimenta con diferentes combinaciones para obtener insights valiosos.
+                </p>
+              </div>
             </div>
           </div>
         )}
