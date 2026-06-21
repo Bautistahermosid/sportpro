@@ -27,7 +27,7 @@ import { AppService } from './app.service';
             password: process.env.DATABASE_PASSWORD || 'password',
             database: process.env.DATABASE_NAME || 'sports_analysis',
           }),
-      entities: [__dirname + '/**/*.entity{.ts,.js}'],
+      autoLoadEntities: true,
       synchronize: process.env.NODE_ENV !== 'production',
       ssl: process.env.DATABASE_URL ? { rejectUnauthorized: false } : false,
     }),
