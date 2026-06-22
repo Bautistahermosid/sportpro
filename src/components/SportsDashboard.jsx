@@ -13,6 +13,7 @@ import VideoAnalisis from './VideoAnalisis';
 import Configuracion from './Configuracion';
 import { getStandings, getFixtures, getPastFixtures, findLeagueByName, findTeamByName, searchLeaguesByCountry, getTeamsByLeague } from '../services/apiFootball';
 import GestionClubes from './GestionClubes';
+import MapaPases from './MapaPases';
 const MONTH_MAP = {
   ene: 0,
   feb: 1,
@@ -1148,6 +1149,7 @@ const SportsDashboard = () => {
                 <NavItem icon={Clipboard} label="Alineación" active={activeTab === 'lineup'} onClick={() => setActiveTab('lineup')} />
                 <NavItem icon={Video} label="Video Análisis" active={activeTab === 'video'} onClick={() => setActiveTab('video')} />
                 <NavItem icon={Building2} label="Clubes" active={activeTab === 'clubes'} onClick={() => setActiveTab('clubes')} />
+                <NavItem icon={MapPin} label="Mapa de Pases" active={activeTab === 'pasemap'} onClick={() => setActiveTab('pasemap')} />
               </>
             )}
             <NavItem icon={Stethoscope} label="Historial Médico" active={activeTab === 'medical'} onClick={() => setActiveTab('medical')} />
@@ -1897,6 +1899,12 @@ const SportsDashboard = () => {
 
           {activeTab === 'clubes' && isCT() && (
             <GestionClubes />
+          )}
+
+          {activeTab === 'pasemap' && isCT() && (
+            <div className="flex-1 overflow-hidden" style={{ height: '100%' }}>
+              <MapaPases />
+            </div>
           )}
 
           {activeTab === 'settings' && (
