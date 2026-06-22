@@ -31,6 +31,7 @@ import { AppService } from './app.service';
       synchronize: process.env.NODE_ENV !== 'production',
       ssl: process.env.DATABASE_URL ? { rejectUnauthorized: false } : false,
       connectTimeoutMS: 4000,
+      retryAttempts: 1,
       extra: {
         connectionTimeoutMillis: 4000,
         statement_timeout: 4000,
