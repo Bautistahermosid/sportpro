@@ -95,12 +95,11 @@ const Configuracion = () => {
   const TabButton = ({ tab, active, onClick }) => (
     <button
       onClick={onClick}
-      className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
-        active ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-gray-800'
-      }`}
+      className={active ? 'linear-button-primary w-full justify-start' : 'btn-ghost w-full justify-start border-transparent'}
+      style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px' }}
     >
       <tab.icon size={20} />
-      <span className="font-medium">{tab.label}</span>
+      <span>{tab.label}</span>
     </button>
   );
 
@@ -108,13 +107,13 @@ const Configuracion = () => {
     <button
       onClick={onChange}
       disabled={disabled}
-      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-        checked ? 'bg-blue-600' : 'bg-gray-600'
+      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+        checked ? 'bg-[var(--accent)]' : 'bg-[var(--border)]'
       } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
     >
       <span
-        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-          checked ? 'translate-x-6' : 'translate-x-1'
+        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-[#0b0d0b] transition-transform ${
+          checked ? 'translate-x-4.5' : 'translate-x-1'
         }`}
       />
     </button>
@@ -139,13 +138,13 @@ const Configuracion = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-950 text-gray-100 p-6">
-      <div className="max-w-7xl mx-auto">
+    <div className="animate-fadeIn" style={{ background: '#000000', color: 'var(--text-primary)', minHeight: '100%' }}>
+      <div>
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
           {/* Sidebar */}
           <div className="lg:col-span-1">
-            <div className="bg-gray-900 rounded-xl p-6 border border-gray-800 sticky top-6">
-              <h2 className="text-xl font-bold mb-6">Configuración</h2>
+            <div className="linear-card sticky top-6" style={{ padding: '24px' }}>
+              <h2 className="text-2xl font-bold mb-6 font-display" style={{ color: 'var(--text-primary)' }}>Configuración</h2>
               <nav className="space-y-2">
                 {tabs.map(tab => (
                   <TabButton
@@ -164,14 +163,14 @@ const Configuracion = () => {
             {/* Profile Tab */}
             {activeTab === 'profile' && (
               <div className="space-y-6">
-                <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
+                <div className="linear-card" style={{ padding: '24px' }}>
                   <div className="flex items-center justify-between mb-6">
-                    <h3 className="text-xl font-bold">Información Personal</h3>
+                    <h3 className="text-xl font-bold font-display" style={{ color: 'var(--text-primary)' }}>Información Personal</h3>
                     <button 
                       onClick={() => setShowEditModal(true)}
-                      className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg flex items-center gap-2 transition-colors"
+                      className="linear-button-primary"
                     >
-                      <Edit size={20} />
+                      <Edit size={16} />
                       Editar
                     </button>
                   </div>
@@ -184,7 +183,7 @@ const Configuracion = () => {
                           type="text" 
                           value={userProfile.name}
                           onChange={(e) => setUserProfile({...userProfile, name: e.target.value})}
-                          className="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-4 py-2"
+                          className="flex-1 linear-input"
                         />
                         <button className="p-2 text-gray-400 hover:text-white">
                           <Edit size={16} />
@@ -199,7 +198,7 @@ const Configuracion = () => {
                           type="email" 
                           value={userProfile.email}
                           onChange={(e) => setUserProfile({...userProfile, email: e.target.value})}
-                          className="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-4 py-2"
+                          className="flex-1 linear-input"
                         />
                         <button className="p-2 text-gray-400 hover:text-white">
                           <Edit size={16} />
@@ -214,7 +213,7 @@ const Configuracion = () => {
                           type="tel" 
                           value={userProfile.phone}
                           onChange={(e) => setUserProfile({...userProfile, phone: e.target.value})}
-                          className="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-4 py-2"
+                          className="flex-1 linear-input"
                         />
                         <button className="p-2 text-gray-400 hover:text-white">
                           <Edit size={16} />
@@ -229,7 +228,7 @@ const Configuracion = () => {
                           type="text" 
                           value={userProfile.location}
                           onChange={(e) => setUserProfile({...userProfile, location: e.target.value})}
-                          className="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-4 py-2"
+                          className="flex-1 linear-input"
                         />
                         <button className="p-2 text-gray-400 hover:text-white">
                           <Edit size={16} />
@@ -243,7 +242,7 @@ const Configuracion = () => {
                         type="date" 
                         value={userProfile.birthDate}
                         onChange={(e) => setUserProfile({...userProfile, birthDate: e.target.value})}
-                        className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2"
+                        className="w-full linear-input"
                       />
                     </div>
 
@@ -252,7 +251,7 @@ const Configuracion = () => {
                       <select 
                         value={userProfile.gender}
                         onChange={(e) => setUserProfile({...userProfile, gender: e.target.value})}
-                        className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2"
+                        className="w-full linear-input"
                       >
                         <option value="female">Femenino</option>
                         <option value="male">Masculino</option>
@@ -266,13 +265,13 @@ const Configuracion = () => {
                     <textarea 
                       value={userProfile.bio}
                       onChange={(e) => setUserProfile({...userProfile, bio: e.target.value})}
-                      className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 h-20"
+                      className="w-full linear-input h-20"
                       placeholder="Cuéntanos sobre ti..."
                     />
                   </div>
                 </div>
 
-                <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
+                <div className="linear-card" style={{ padding: '24px' }}>
                   <h3 className="text-xl font-bold mb-6">Estadísticas del Perfil</h3>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div className="text-center">
@@ -295,7 +294,7 @@ const Configuracion = () => {
             {/* Preferences Tab */}
             {activeTab === 'preferences' && (
               <div className="space-y-6">
-                <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
+                <div className="linear-card" style={{ padding: '24px' }}>
                   <h3 className="text-xl font-bold mb-6">Preferencias Generales</h3>
                   <div className="space-y-6">
                     <div className="flex items-center justify-between">
@@ -306,7 +305,7 @@ const Configuracion = () => {
                       <select 
                         value={preferences.theme}
                         onChange={(e) => setPreferences({...preferences, theme: e.target.value})}
-                        className="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2"
+                        className="linear-input"
                       >
                         <option value="dark">Oscuro</option>
                         <option value="light">Claro</option>
@@ -322,7 +321,7 @@ const Configuracion = () => {
                       <select 
                         value={preferences.language}
                         onChange={(e) => setPreferences({...preferences, language: e.target.value})}
-                        className="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2"
+                        className="linear-input"
                       >
                         <option value="es">Español</option>
                         <option value="en">English</option>
@@ -339,7 +338,7 @@ const Configuracion = () => {
                       <select 
                         value={preferences.timezone}
                         onChange={(e) => setPreferences({...preferences, timezone: e.target.value})}
-                        className="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2"
+                        className="linear-input"
                       >
                         <option value="Europe/Madrid">Madrid (GMT+1)</option>
                         <option value="Europe/London">Londres (GMT+0)</option>
@@ -357,7 +356,7 @@ const Configuracion = () => {
                       <select 
                         value={preferences.units}
                         onChange={(e) => setPreferences({...preferences, units: e.target.value})}
-                        className="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2"
+                        className="linear-input"
                       >
                         <option value="metric">Métrico (km, kg)</option>
                         <option value="imperial">Imperial (mi, lb)</option>
@@ -366,7 +365,7 @@ const Configuracion = () => {
                   </div>
                 </div>
 
-                <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
+                <div className="linear-card" style={{ padding: '24px' }}>
                   <h3 className="text-xl font-bold mb-6">Preferencias de Visualización</h3>
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
@@ -418,7 +417,7 @@ const Configuracion = () => {
             {/* Notifications Tab */}
             {activeTab === 'notifications' && (
               <div className="space-y-6">
-                <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
+                <div className="linear-card" style={{ padding: '24px' }}>
                   <h3 className="text-xl font-bold mb-6">Configuración de Notificaciones</h3>
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
@@ -498,7 +497,7 @@ const Configuracion = () => {
             {/* Privacy Tab */}
             {activeTab === 'privacy' && (
               <div className="space-y-6">
-                <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
+                <div className="linear-card" style={{ padding: '24px' }}>
                   <h3 className="text-xl font-bold mb-6">Configuración de Privacidad</h3>
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
@@ -509,7 +508,7 @@ const Configuracion = () => {
                       <select 
                         value={preferences.privacy.profile}
                         onChange={(e) => setPreferences({...preferences, privacy: {...preferences.privacy, profile: e.target.value}})}
-                        className="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2"
+                        className="linear-input"
                       >
                         <option value="public">Público</option>
                         <option value="friends">Solo Amigos</option>
@@ -525,7 +524,7 @@ const Configuracion = () => {
                       <select 
                         value={preferences.privacy.activities}
                         onChange={(e) => setPreferences({...preferences, privacy: {...preferences.privacy, activities: e.target.value}})}
-                        className="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2"
+                        className="linear-input"
                       >
                         <option value="public">Público</option>
                         <option value="friends">Solo Amigos</option>
@@ -541,7 +540,7 @@ const Configuracion = () => {
                       <select 
                         value={preferences.privacy.location}
                         onChange={(e) => setPreferences({...preferences, privacy: {...preferences.privacy, location: e.target.value}})}
-                        className="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2"
+                        className="linear-input"
                       >
                         <option value="public">Siempre</option>
                         <option value="friends">Solo Amigos</option>
@@ -557,7 +556,7 @@ const Configuracion = () => {
                       <select 
                         value={preferences.privacy.biometrics}
                         onChange={(e) => setPreferences({...preferences, privacy: {...preferences.privacy, biometrics: e.target.value}})}
-                        className="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2"
+                        className="linear-input"
                       >
                         <option value="public">Público</option>
                         <option value="friends">Solo Amigos</option>
@@ -567,7 +566,7 @@ const Configuracion = () => {
                   </div>
                 </div>
 
-                <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
+                <div className="linear-card" style={{ padding: '24px' }}>
                   <h3 className="text-xl font-bold mb-6">Seguridad</h3>
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
@@ -575,7 +574,7 @@ const Configuracion = () => {
                         <h4 className="font-semibold">Autenticación de Dos Factores</h4>
                         <p className="text-sm text-gray-400">Añadir una capa extra de seguridad</p>
                       </div>
-                      <button className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition-colors">
+                      <button className="linear-button-primary transition-colors">
                         Activar
                       </button>
                     </div>
@@ -585,7 +584,7 @@ const Configuracion = () => {
                         <h4 className="font-semibold">Cambiar Contraseña</h4>
                         <p className="text-sm text-gray-400">Actualizar tu contraseña</p>
                       </div>
-                      <button className="bg-gray-600 hover:bg-gray-700 px-4 py-2 rounded-lg transition-colors">
+                      <button className="btn-ghost text-xs transition-colors">
                         Cambiar
                       </button>
                     </div>
@@ -595,7 +594,7 @@ const Configuracion = () => {
                         <h4 className="font-semibold">Sesiones Activas</h4>
                         <p className="text-sm text-gray-400">Gestionar dispositivos conectados</p>
                       </div>
-                      <button className="bg-gray-600 hover:bg-gray-700 px-4 py-2 rounded-lg transition-colors">
+                      <button className="btn-ghost text-xs transition-colors">
                         Ver Sesiones
                       </button>
                     </div>
@@ -607,11 +606,11 @@ const Configuracion = () => {
             {/* Devices Tab */}
             {activeTab === 'devices' && (
               <div className="space-y-6">
-                <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
+                <div className="linear-card" style={{ padding: '24px' }}>
                   <h3 className="text-xl font-bold mb-6">Dispositivos Conectados</h3>
                   <div className="space-y-4">
                     {deviceSettings.connectedDevices.map(device => (
-                      <div key={device.id} className="flex items-center justify-between p-4 bg-gray-800 rounded-lg">
+                      <div key={device.id} className="flex items-center justify-between p-4 bg-[var(--bg-overlay)] border border-[var(--border)] rounded-lg">
                         <div className="flex items-center gap-4">
                           <div className="text-2xl">
                             {device.type === 'watch' ? '⌚' : 
@@ -620,16 +619,16 @@ const Configuracion = () => {
                           </div>
                           <div>
                             <h4 className="font-semibold">{device.name}</h4>
-                            <p className="text-sm text-gray-400 capitalize">{device.type}</p>
+                            <p className="text-sm text-[var(--text-muted)] capitalize">{device.type}</p>
                           </div>
                         </div>
                         <div className="flex items-center gap-4">
                           <div className="text-right">
-                            <p className="text-sm text-gray-400">Batería</p>
-                            <p className="font-semibold">{device.battery}%</p>
+                            <p className="text-xs text-[var(--text-muted)]">Batería</p>
+                            <p className="font-semibold text-xs">{device.battery}%</p>
                           </div>
-                          <div className={`w-3 h-3 rounded-full ${
-                            device.status === 'connected' ? 'bg-green-500' : 'bg-red-500'
+                          <div className={`w-2.5 h-2.5 rounded-full ${
+                            device.status === 'connected' ? 'bg-[var(--success)] shadow-[0_0_8px_var(--success)]' : 'bg-[var(--danger)]'
                           }`} />
                         </div>
                       </div>
@@ -637,7 +636,7 @@ const Configuracion = () => {
                   </div>
                 </div>
 
-                <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
+                <div className="linear-card" style={{ padding: '24px' }}>
                   <h3 className="text-xl font-bold mb-6">Configuración de Sincronización</h3>
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
@@ -679,7 +678,7 @@ const Configuracion = () => {
                           ...deviceSettings, 
                           syncSettings: {...deviceSettings.syncSettings, syncInterval: parseInt(e.target.value)}
                         })}
-                        className="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2"
+                        className="linear-input"
                       >
                         <option value={5}>5 minutos</option>
                         <option value={15}>15 minutos</option>
@@ -695,7 +694,7 @@ const Configuracion = () => {
             {/* Data Tab */}
             {activeTab === 'data' && (
               <div className="space-y-6">
-                <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
+                <div className="linear-card" style={{ padding: '24px' }}>
                   <h3 className="text-xl font-bold mb-6">Gestión de Datos</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-4">
@@ -703,7 +702,7 @@ const Configuracion = () => {
                       <p className="text-sm text-gray-400">Descarga todos tus datos en formato JSON</p>
                       <button 
                         onClick={() => setShowExportModal(true)}
-                        className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg flex items-center gap-2 transition-colors"
+                        className="linear-button-primary flex items-center gap-2 transition-colors"
                       >
                         <Download size={20} />
                         Exportar Datos
@@ -713,7 +712,7 @@ const Configuracion = () => {
                     <div className="space-y-4">
                       <h4 className="font-semibold">Importar Datos</h4>
                       <p className="text-sm text-gray-400">Importa datos desde otro dispositivo</p>
-                      <button className="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-lg flex items-center gap-2 transition-colors">
+                      <button className="linear-button-primary flex items-center gap-2 transition-colors">
                         <Upload size={20} />
                         Importar Datos
                       </button>
@@ -721,7 +720,7 @@ const Configuracion = () => {
                   </div>
                 </div>
 
-                <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
+                <div className="linear-card" style={{ padding: '24px' }}>
                   <h3 className="text-xl font-bold mb-6">Configuración de Datos</h3>
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
@@ -732,7 +731,7 @@ const Configuracion = () => {
                       <select 
                         value={appSettings.dataRetention}
                         onChange={(e) => setAppSettings({...appSettings, dataRetention: parseInt(e.target.value)})}
-                        className="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2"
+                        className="linear-input"
                       >
                         <option value={30}>30 días</option>
                         <option value={90}>90 días</option>
@@ -774,7 +773,7 @@ const Configuracion = () => {
                       <p className="text-sm text-gray-400">Eliminar permanentemente tu cuenta y todos los datos</p>
                       <button 
                         onClick={() => setShowDeleteModal(true)}
-                        className="mt-2 bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg flex items-center gap-2 transition-colors"
+                        className="mt-2 linear-button-primary flex items-center gap-2 transition-colors" style={{ backgroundColor: "var(--danger)" }}
                       >
                         <Trash2 size={20} />
                         Eliminar Cuenta
@@ -788,7 +787,7 @@ const Configuracion = () => {
             {/* About Tab */}
             {activeTab === 'about' && (
               <div className="space-y-6">
-                <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
+                <div className="linear-card" style={{ padding: '24px' }}>
                   <h3 className="text-xl font-bold mb-6">Información de la Aplicación</h3>
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
@@ -810,22 +809,22 @@ const Configuracion = () => {
                   </div>
                 </div>
 
-                <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
+                <div className="linear-card" style={{ padding: '24px' }}>
                   <h3 className="text-xl font-bold mb-6">Soporte</h3>
                   <div className="space-y-4">
-                    <button className="w-full flex items-center justify-between p-4 bg-gray-800 rounded-lg hover:bg-gray-700 transition-colors">
+                    <button className="w-full flex items-center justify-between p-4 bg-[var(--bg-overlay)] border border-[var(--border)] rounded-lg hover:bg-[var(--bg-surface)] transition-all">
                       <span>Centro de Ayuda</span>
                       <ChevronRight size={20} />
                     </button>
-                    <button className="w-full flex items-center justify-between p-4 bg-gray-800 rounded-lg hover:bg-gray-700 transition-colors">
+                    <button className="w-full flex items-center justify-between p-4 bg-[var(--bg-overlay)] border border-[var(--border)] rounded-lg hover:bg-[var(--bg-surface)] transition-all">
                       <span>Contactar Soporte</span>
                       <ChevronRight size={20} />
                     </button>
-                    <button className="w-full flex items-center justify-between p-4 bg-gray-800 rounded-lg hover:bg-gray-700 transition-colors">
+                    <button className="w-full flex items-center justify-between p-4 bg-[var(--bg-overlay)] border border-[var(--border)] rounded-lg hover:bg-[var(--bg-surface)] transition-all">
                       <span>Reportar un Problema</span>
                       <ChevronRight size={20} />
                     </button>
-                    <button className="w-full flex items-center justify-between p-4 bg-gray-800 rounded-lg hover:bg-gray-700 transition-colors">
+                    <button className="w-full flex items-center justify-between p-4 bg-[var(--bg-overlay)] border border-[var(--border)] rounded-lg hover:bg-[var(--bg-surface)] transition-all">
                       <span>Sugerir una Mejora</span>
                       <ChevronRight size={20} />
                     </button>
@@ -840,27 +839,27 @@ const Configuracion = () => {
       {/* Edit Modal */}
       {showEditModal && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4" onClick={() => setShowEditModal(false)}>
-          <div className="bg-gray-900 rounded-xl max-w-2xl w-full border border-gray-800" onClick={e => e.stopPropagation()}>
-            <div className="p-6 border-b border-gray-800">
-              <h3 className="text-2xl font-bold">Editar Perfil</h3>
+          <div className="bg-[var(--bg-surface)] rounded-xl max-w-2xl w-full border border-[var(--border)]" onClick={e => e.stopPropagation()}>
+            <div className="p-6 border-b border-[var(--border)]">
+              <h3 className="text-xl font-bold font-display" style={{ color: 'var(--text-primary)' }}>Editar Perfil</h3>
             </div>
             <div className="p-6">
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium mb-2">Avatar</label>
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-2">Avatar</label>
                   <div className="flex items-center gap-4">
                     <div className="text-4xl">{userProfile.avatar}</div>
-                    <button className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition-colors">
+                    <button className="linear-button-primary text-xs transition-colors">
                       Cambiar Avatar
                     </button>
                   </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-2">Nivel de Experiencia</label>
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-2">Nivel de Experiencia</label>
                   <select 
                     value={userProfile.level}
                     onChange={(e) => setUserProfile({...userProfile, level: e.target.value})}
-                    className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2"
+                    className="w-full linear-input"
                   >
                     <option value="Principiante">Principiante</option>
                     <option value="Intermedio">Intermedio</option>
@@ -872,13 +871,13 @@ const Configuracion = () => {
               <div className="flex gap-3 mt-6">
                 <button 
                   onClick={handleSave}
-                  className="flex-1 bg-blue-600 hover:bg-blue-700 px-4 py-3 rounded-lg transition-colors font-semibold"
+                  className="flex-1 linear-button-primary text-xs font-semibold"
                 >
                   Guardar Cambios
                 </button>
                 <button 
                   onClick={() => setShowEditModal(false)}
-                  className="px-4 py-3 bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors font-semibold"
+                  className="btn-ghost flex-1 text-xs font-semibold"
                 >
                   Cancelar
                 </button>
@@ -891,44 +890,44 @@ const Configuracion = () => {
       {/* Export Modal */}
       {showExportModal && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4" onClick={() => setShowExportModal(false)}>
-          <div className="bg-gray-900 rounded-xl max-w-2xl w-full border border-gray-800" onClick={e => e.stopPropagation()}>
-            <div className="p-6 border-b border-gray-800">
-              <h3 className="text-2xl font-bold">Exportar Datos</h3>
+          <div className="bg-[var(--bg-surface)] rounded-xl max-w-2xl w-full border border-[var(--border)]" onClick={e => e.stopPropagation()}>
+            <div className="p-6 border-b border-[var(--border)]">
+              <h3 className="text-xl font-bold font-display" style={{ color: 'var(--text-primary)' }}>Exportar Datos</h3>
             </div>
             <div className="p-6">
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium mb-2">Formato de Exportación</label>
-                  <select className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2">
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-2">Formato de Exportación</label>
+                  <select className="w-full linear-input">
                     <option value="json">JSON</option>
                     <option value="csv">CSV</option>
                     <option value="xlsx">Excel</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-2">Rango de Fechas</label>
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-2">Rango de Fechas</label>
                   <div className="grid grid-cols-2 gap-4">
-                    <input type="date" className="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2" />
-                    <input type="date" className="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2" />
+                    <input type="date" className="linear-input" />
+                    <input type="date" className="linear-input" />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-2">Datos a Incluir</label>
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-2">Datos a Incluir</label>
                   <div className="space-y-2">
-                    <label className="flex items-center gap-2">
-                      <input type="checkbox" defaultChecked className="rounded" />
+                    <label className="flex items-center gap-2 text-xs">
+                      <input type="checkbox" defaultChecked className="rounded border-[var(--border)] bg-[var(--bg-overlay)] text-[var(--accent)] focus:ring-0" />
                       <span>Actividades</span>
                     </label>
-                    <label className="flex items-center gap-2">
-                      <input type="checkbox" defaultChecked className="rounded" />
+                    <label className="flex items-center gap-2 text-xs">
+                      <input type="checkbox" defaultChecked className="rounded border-[var(--border)] bg-[var(--bg-overlay)] text-[var(--accent)] focus:ring-0" />
                       <span>Datos Biométricos</span>
                     </label>
-                    <label className="flex items-center gap-2">
-                      <input type="checkbox" defaultChecked className="rounded" />
+                    <label className="flex items-center gap-2 text-xs">
+                      <input type="checkbox" defaultChecked className="rounded border-[var(--border)] bg-[var(--bg-overlay)] text-[var(--accent)] focus:ring-0" />
                       <span>Objetivos</span>
                     </label>
-                    <label className="flex items-center gap-2">
-                      <input type="checkbox" defaultChecked className="rounded" />
+                    <label className="flex items-center gap-2 text-xs">
+                      <input type="checkbox" defaultChecked className="rounded border-[var(--border)] bg-[var(--bg-overlay)] text-[var(--accent)] focus:ring-0" />
                       <span>Configuración</span>
                     </label>
                   </div>
@@ -937,13 +936,13 @@ const Configuracion = () => {
               <div className="flex gap-3 mt-6">
                 <button 
                   onClick={handleExport}
-                  className="flex-1 bg-blue-600 hover:bg-blue-700 px-4 py-3 rounded-lg transition-colors font-semibold"
+                  className="flex-1 linear-button-primary text-xs font-semibold"
                 >
                   Exportar Datos
                 </button>
                 <button 
                   onClick={() => setShowExportModal(false)}
-                  className="px-4 py-3 bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors font-semibold"
+                  className="btn-ghost flex-1 text-xs font-semibold"
                 >
                   Cancelar
                 </button>
@@ -956,41 +955,41 @@ const Configuracion = () => {
       {/* Delete Modal */}
       {showDeleteModal && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4" onClick={() => setShowDeleteModal(false)}>
-          <div className="bg-gray-900 rounded-xl max-w-2xl w-full border border-gray-800" onClick={e => e.stopPropagation()}>
-            <div className="p-6 border-b border-gray-800">
-              <h3 className="text-2xl font-bold text-red-400">Eliminar Cuenta</h3>
+          <div className="bg-[var(--bg-surface)] rounded-xl max-w-2xl w-full border border-[var(--border)]" onClick={e => e.stopPropagation()}>
+            <div className="p-6 border-b border-[var(--border)]">
+              <h3 className="text-xl font-bold font-display text-[var(--danger)]">Eliminar Cuenta</h3>
             </div>
             <div className="p-6">
               <div className="space-y-4">
-                <div className="bg-red-900/20 border border-red-500/30 rounded-lg p-4">
+                <div className="bg-red-950/20 border border-red-900/40 rounded-lg p-4">
                   <div className="flex items-center gap-2 mb-2">
-                    <AlertTriangle className="text-red-400" size={20} />
-                    <span className="font-semibold text-red-400">Advertencia</span>
+                    <AlertTriangle className="text-[var(--danger)]" size={20} />
+                    <span className="font-semibold text-xs uppercase tracking-wider text-[var(--danger)]">Advertencia</span>
                   </div>
-                  <p className="text-sm text-gray-300">
+                  <p className="text-xs text-[var(--text-primary)] leading-relaxed">
                     Esta acción es irreversible. Se eliminarán permanentemente todos tus datos, 
                     actividades, objetivos y configuraciones.
                   </p>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-2">Escribe "ELIMINAR" para confirmar</label>
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-2">Escribe "ELIMINAR" para confirmar</label>
                   <input 
                     type="text" 
                     placeholder="ELIMINAR"
-                    className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2"
+                    className="w-full linear-input"
                   />
                 </div>
               </div>
               <div className="flex gap-3 mt-6">
                 <button 
                   onClick={handleDeleteAccount}
-                  className="flex-1 bg-red-600 hover:bg-red-700 px-4 py-3 rounded-lg transition-colors font-semibold"
+                  className="flex-1 linear-button-primary text-xs font-semibold" style={{ backgroundColor: "var(--danger)", borderColor: "var(--danger)" }}
                 >
                   Eliminar Cuenta
                 </button>
                 <button 
                   onClick={() => setShowDeleteModal(false)}
-                  className="px-4 py-3 bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors font-semibold"
+                  className="btn-ghost flex-1 text-xs font-semibold"
                 >
                   Cancelar
                 </button>
@@ -1004,3 +1003,8 @@ const Configuracion = () => {
 };
 
 export default Configuracion;
+
+
+
+
+

@@ -1,12 +1,12 @@
 import React, { useRef, useEffect, useState } from 'react';
-
-// ============================================================
+import { useAuth } from '../contexts/AuthContext';
+import userService from '../services/userService';
 // MAPA DE PASES — React Wrapper Component
 // Embeds the full Mapa Pases vanilla JS app inside an iframe
 // using srcDoc to avoid CSS/JS conflicts with the React app.
 // ============================================================
 
-const MAPA_PASES_HTML = `<!DOCTYPE html>
+const getMapaPasesHtml = (athletesData, initialPasses = [], initialShots = []) => `<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
@@ -17,37 +17,37 @@ const MAPA_PASES_HTML = `<!DOCTYPE html>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
 /* ============================================================
-   MAPA DE PASES — Design System & Styles
+   MAPA DE PASES — Design System (aligned with Dashboard)
    ============================================================ */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  --bg:          #080d14;
-  --bg-2:        rgba(15, 23, 42, 0.75);
-  --bg-3:        rgba(30, 41, 59, 0.45);
-  --bg-4:        #1e293b;
-  --surface:     #0f172a;
-  --surface-2:   #1e293b;
-  --border:      rgba(255, 255, 255, 0.06);
-  --border-h:    rgba(255, 255, 255, 0.12);
-  --accent:      #38bdf8;
-  --accent-dim:  rgba(56, 189, 248, 0.12);
-  --accent-glow: rgba(56, 189, 248, 0.35);
-  --green:       #10b981;
-  --green-dim:   rgba(16, 185, 129, 0.12);
-  --red:         #f43f5e;
-  --red-dim:     rgba(244, 63, 94, 0.12);
-  --text-1:      #f8fafc;
-  --text-2:      #cbd5e1;
-  --text-3:      #64748b;
-  --home-c:      #3b82f6;
-  --away-c:      #ef4444;
-  --header-h:    56px;
+  --bg:          #0b0d0b;
+  --bg-2:        #0f110f;
+  --bg-3:        #141714;
+  --bg-4:        #1a1d1a;
+  --surface:     #0f110f;
+  --surface-2:   #141714;
+  --border:      #1c221c;
+  --border-h:    #273027;
+  --accent:      #5CF281;
+  --accent-dim:  rgba(92,242,129,0.10);
+  --accent-glow: rgba(92,242,129,0.25);
+  --green:       #5CF281;
+  --green-dim:   rgba(92,242,129,0.12);
+  --red:         #e5534b;
+  --red-dim:     rgba(229,83,75,0.12);
+  --text-1:      #e6ede6;
+  --text-2:      #9aaa9a;
+  --text-3:      #4a5e4a;
+  --home-c:      #5CF281;
+  --away-c:      #e5534b;
+  --header-h:    48px;
   --left-w:      220px;
-  --right-w:     290px;
-  --radius:      12px;
-  --radius-sm:   8px;
-  --radius-lg:   18px;
+  --right-w:     260px;
+  --radius:      5px;
+  --radius-sm:   3px;
+  --radius-lg:   8px;
   --ease:        cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -55,9 +55,6 @@ html, body {
   height: 100%;
   overflow: hidden;
   background: var(--bg);
-  background-image:
-    radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.08) 0px, transparent 50%),
-    radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.05) 0px, transparent 50%);
   color: var(--text-1);
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   font-size: 13px;
@@ -70,6 +67,39 @@ html, body {
   flex-direction: column;
   height: 100vh;
   overflow: hidden;
+}
+
+
+.athlete-item {
+  padding: 8px 10px;
+  background: var(--bg-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+
+.vis-dropdown {
+  position: relative;
+  display: inline-block;
+}
+.vis-dropdown-content {
+  display: none;
+  position: absolute;
+  right: 0;
+  background-color: var(--bg-2);
+  min-width: 200px;
+  box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  z-index: 1000;
+  padding: 10px;
+  backdrop-filter: blur(10px);
+}
+.vis-dropdown:hover .vis-dropdown-content {
+  display: block;
 }
 
 /* ---- Header ---- */
@@ -272,7 +302,7 @@ html, body {
 
 /* Tips */
 .tip-section { border-bottom: none; }
-.tip-hint { font-size: 10px; color: var(--text-3); line-height: 1.8; }
+.tip-hint { font-size: 10px; color: var(--text-3); line-height: 1.8; display:flex; flex-wrap:wrap; gap:2px 6px; }
 .key {
   display: inline-flex; align-items: center; justify-content: center;
   background: var(--bg-4); border: 1px solid var(--border-h);
@@ -323,7 +353,7 @@ html, body {
 /* Shots layout */
 .shots-split-column {
   display: flex; flex-direction: column;
-  width: 240px; flex-shrink: 0; border-left: 1px solid var(--border);
+  flex: 1; min-width: 0; border-left: 1px solid var(--border);
 }
 .shots-split-column .split-panel { border-right: none; border-bottom: 1px solid var(--border); }
 .shots-split-column .split-panel:last-child { border-bottom: none; }
@@ -630,125 +660,6 @@ select.fi { cursor: pointer; }
 </head>
 <body>
 
-<!-- SETUP MODAL (3 steps) -->
-<div id="setup-modal" class="modal-overlay active">
-  <div class="modal-box setup-box">
-    <div class="step-progress">
-      <div class="step-indicator active" data-step="1">
-        <span class="si-num">1</span><span class="si-lbl">Equipos</span>
-      </div>
-      <div class="step-line"></div>
-      <div class="step-indicator" data-step="2">
-        <span class="si-num">2</span><span class="si-lbl">Local</span>
-      </div>
-      <div class="step-line"></div>
-      <div class="step-indicator" data-step="3">
-        <span class="si-num">3</span><span class="si-lbl">Visitante</span>
-      </div>
-    </div>
-
-    <div id="ss-1" class="setup-step active">
-      <h2 class="setup-title">Configurar Partido ⚽</h2>
-      <div class="teams-grid">
-        <div class="team-config-panel">
-          <div class="tc-header home-badge">Equipo Local 🏠</div>
-          <div class="form-group">
-            <label>Nombre</label>
-            <input id="home-name" type="text" value="Local" placeholder="Nombre del equipo" class="fi">
-          </div>
-          <div class="form-group">
-            <label>Color</label>
-            <div class="color-row">
-              <input id="home-color" type="color" value="#3b82f6" class="color-input">
-              <div class="swatches">
-                <button class="color-swatch" data-team="home" data-color="#3b82f6" style="background:#3b82f6"></button>
-                <button class="color-swatch" data-team="home" data-color="#06b6d4" style="background:#06b6d4"></button>
-                <button class="color-swatch" data-team="home" data-color="#22c55e" style="background:#22c55e"></button>
-                <button class="color-swatch" data-team="home" data-color="#f59e0b" style="background:#f59e0b"></button>
-                <button class="color-swatch" data-team="home" data-color="#8b5cf6" style="background:#8b5cf6"></button>
-                <button class="color-swatch" data-team="home" data-color="#e2e8f0" style="background:#e2e8f0"></button>
-              </div>
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Formación</label>
-            <select id="home-formation" class="fi">
-              <option value="4-4-2">4-4-2</option><option value="4-3-3">4-3-3</option>
-              <option value="4-2-3-1">4-2-3-1</option><option value="3-5-2">3-5-2</option>
-              <option value="5-3-2">5-3-2</option><option value="3-4-3">3-4-3</option>
-              <option value="4-5-1">4-5-1</option><option value="4-1-4-1">4-1-4-1</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="vs-col">VS</div>
-
-        <div class="team-config-panel">
-          <div class="tc-header away-badge">Equipo Visitante ✈️</div>
-          <div class="form-group">
-            <label>Nombre</label>
-            <input id="away-name" type="text" value="Visitante" placeholder="Nombre del equipo" class="fi">
-          </div>
-          <div class="form-group">
-            <label>Color</label>
-            <div class="color-row">
-              <input id="away-color" type="color" value="#ef4444" class="color-input">
-              <div class="swatches">
-                <button class="color-swatch" data-team="away" data-color="#ef4444" style="background:#ef4444"></button>
-                <button class="color-swatch" data-team="away" data-color="#f97316" style="background:#f97316"></button>
-                <button class="color-swatch" data-team="away" data-color="#ec4899" style="background:#ec4899"></button>
-                <button class="color-swatch" data-team="away" data-color="#10b981" style="background:#10b981"></button>
-                <button class="color-swatch" data-team="away" data-color="#a855f7" style="background:#a855f7"></button>
-                <button class="color-swatch" data-team="away" data-color="#6b7280" style="background:#6b7280"></button>
-              </div>
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Formación</label>
-            <select id="away-formation" class="fi">
-              <option value="4-4-2">4-4-2</option><option value="4-3-3">4-3-3</option>
-              <option value="4-2-3-1">4-2-3-1</option><option value="3-5-2">3-5-2</option>
-              <option value="5-3-2">5-3-2</option><option value="3-4-3">3-4-3</option>
-              <option value="4-5-1">4-5-1</option><option value="4-1-4-1">4-1-4-1</option>
-            </select>
-          </div>
-        </div>
-      </div>
-      <div class="setup-nav">
-        <button id="btn-next-1" class="btn btn-primary btn-lg">Siguiente →</button>
-      </div>
-    </div>
-
-    <div id="ss-2" class="setup-step">
-      <h2 class="setup-title">Jugadores — <span id="step2-title" style="color:#3b82f6">Local</span></h2>
-      <div class="player-table-wrap">
-        <table class="player-table">
-          <thead><tr><th>#</th><th>Número</th><th>Nombre</th><th>Posición</th></tr></thead>
-          <tbody id="home-tbody"></tbody>
-        </table>
-      </div>
-      <div class="setup-nav">
-        <button id="btn-back-2" class="btn btn-ghost">← Atrás</button>
-        <button id="btn-next-2" class="btn btn-primary btn-lg">Siguiente →</button>
-      </div>
-    </div>
-
-    <div id="ss-3" class="setup-step">
-      <h2 class="setup-title">Jugadores — <span id="step3-title" style="color:#ef4444">Visitante</span></h2>
-      <div class="player-table-wrap">
-        <table class="player-table">
-          <thead><tr><th>#</th><th>Número</th><th>Nombre</th><th>Posición</th></tr></thead>
-          <tbody id="away-tbody"></tbody>
-        </table>
-      </div>
-      <div class="setup-nav">
-        <button id="btn-back-3" class="btn btn-ghost">← Atrás</button>
-        <button id="btn-finish" class="btn btn-success btn-lg">⚽ ¡Empezar!</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <!-- PASS CONFIRM MODAL -->
 <div id="pass-confirm-modal" class="modal-overlay">
   <div class="modal-box pass-modal-box">
@@ -794,14 +705,10 @@ select.fi { cursor: pointer; }
         <circle cx="12" cy="12" r="10" stroke="var(--accent)" stroke-width="2"/>
         <polygon points="12,5 14.5,9 19,9.5 15.5,13 16.5,17.5 12,15 7.5,17.5 8.5,13 5,9.5 9.5,9" stroke="var(--accent)" stroke-width="1.2" fill="none"/>
       </svg>
-      <span>Mapa de Pases</span>
+      <span style="display:none">Mapa de Pases</span>
     </div>
 
-    <div class="hdr-match">
-      <span id="hdr-home" class="hdr-team home">Local</span>
-      <span class="hdr-vs">VS</span>
-      <span id="hdr-away" class="hdr-team away">Visitante</span>
-    </div>
+    
 
     <div class="hdr-views">
       <button class="view-btn active" data-view="full" id="view-full">⚽ Completo</button>
@@ -817,6 +724,16 @@ select.fi { cursor: pointer; }
     </div>
 
     <div class="hdr-actions">
+    <div class="vis-dropdown">
+      <button class="view-btn">👁 Visualización ▼</button>
+      <div class="vis-dropdown-content">
+        <label class="cb-row" style="display:block; margin-bottom:5px;"><input type="checkbox" id="chk-home" checked> Pases Local</label>
+        <label class="cb-row" style="display:block; margin-bottom:5px;"><input type="checkbox" id="chk-away" checked> Pases Visitante</label>
+        <label class="cb-row" style="display:block; margin-bottom:5px;"><input type="checkbox" id="chk-complete" checked> <span class="tag-green">✓</span> Completados</label>
+        <label class="cb-row" style="display:block;"><input type="checkbox" id="chk-intercepted" checked> <span class="tag-red">✗</span> Interceptados</label>
+      </div>
+    </div>
+
       <button id="btn-pass-mode" class="btn btn-record" title="Registrar Pase (P)">
         <span class="rdot"></span>Pase
       </button>
@@ -855,6 +772,13 @@ select.fi { cursor: pointer; }
           </select>
         </div>
       </div>
+      <div class="panel-section" style="margin-top:15px; flex-grow:1; display:flex; flex-direction:column;">
+        <div class="ps-title">Jugadores</div>
+        <div id="athletes-list" style="overflow-y:auto; flex-grow:1; max-height: 250px;">
+          <p class="empty-state">Cargando jugadores...</p>
+        </div>
+      </div>
+
 
       <div class="panel-section" id="tactical-filter" style="display:none">
         <div class="ps-title">Filtro Táctico</div>
@@ -874,25 +798,12 @@ select.fi { cursor: pointer; }
         </div>
       </div>
 
-      <div class="panel-section">
-        <div class="ps-title">Visualización</div>
-        <label class="cb-row"><input type="checkbox" id="chk-home" checked> Pases Local</label>
-        <label class="cb-row"><input type="checkbox" id="chk-away" checked> Pases Visitante</label>
-        <label class="cb-row"><input type="checkbox" id="chk-complete" checked> <span class="tag-green">✓</span> Completados</label>
-        <label class="cb-row"><input type="checkbox" id="chk-intercepted" checked> <span class="tag-red">✗</span> Interceptados</label>
-      </div>
-
-      <div class="panel-section panel-section--grow">
-        <div class="ps-title">Últimos Pases</div>
-        <div id="recent-passes"><p class="empty-state">Sin pases aún</p></div>
-      </div>
-
       <div class="panel-section tip-section">
         <div class="tip-hint">
-          <span class="key">P</span> = Modo pase &nbsp;·&nbsp;
-          <span class="key">T</span> = Modo tiro &nbsp;·&nbsp;
-          <span class="key">Esc</span> = Cancelar &nbsp;·&nbsp;
-          <span class="key">Ctrl+Z</span> = Deshacer
+          <span><span class="key">P</span> Pase</span>
+          <span><span class="key">T</span> Tiro</span>
+          <span><span class="key">Esc</span> Cancelar</span>
+          <span><span class="key">Ctrl+Z</span> Deshacer</span>
         </div>
       </div>
     </aside>
@@ -902,8 +813,8 @@ select.fi { cursor: pointer; }
       <svg style="display:none">
         <defs>
           <pattern id="grass-stripes" x="0" y="0" width="700" height="90" patternUnits="userSpaceOnUse">
-            <rect width="700" height="45" fill="#12221a"/>
-            <rect y="45" width="700" height="45" fill="#172b21"/>
+            <rect width="700" height="45" fill="#0d160e"/>
+            <rect y="45" width="700" height="45" fill="#0f1a10"/>
           </pattern>
           <radialGradient id="field-vignette" cx="50%" cy="50%" r="70%">
             <stop offset="40%" stop-color="transparent"/>
@@ -940,16 +851,10 @@ select.fi { cursor: pointer; }
     <aside id="right-panel">
       <div class="stats-tabs">
         <button class="stats-tab active" data-tab="team">Equipo</button>
-        <button class="stats-tab" data-tab="players">Jugadores</button>
         <button class="stats-tab" data-tab="connections">Conexiones</button>
       </div>
       <div id="tab-team" class="tab-panel active"><p class="empty-state">Sin datos aún</p></div>
-      <div id="tab-players" class="tab-panel">
-        <div class="pfilt-row">
-          <button class="pfilt-btn active" data-filter="all">Todos</button>
-          <button class="pfilt-btn" data-filter="home">Local</button>
-          <button class="pfilt-btn" data-filter="away">Visitante</button>
-        </div>
+      <div id="tab-players" class="tab-panel" style="display:none">
         <div id="player-stats-content"><p class="empty-state">Sin datos aún</p></div>
       </div>
       <div id="tab-connections" class="tab-panel">
@@ -993,6 +898,8 @@ const AppState = {
 };
 
 const STORAGE_KEY = 'mapaPases_v2_embedded';
+const DB_PASSES = ${JSON.stringify(initialPasses)};
+const DB_SHOTS = ${JSON.stringify(initialShots)};
 
 function saveState() {
   try {
@@ -1006,6 +913,22 @@ function saveState() {
 
 function loadState() {
   try {
+    if ((DB_PASSES && DB_PASSES.length > 0) || (DB_SHOTS && DB_SHOTS.length > 0)) {
+      AppState.passes = DB_PASSES;
+      AppState.shots = DB_SHOTS;
+      AppState.setupDone = true;
+      // Inicializar los jugadores del equipo local a partir de la lista de atletas
+      const localPlayers = ${JSON.stringify(athletesData)}.map(a => ({
+        id: a.id.toString(),
+        name: a.firstName + ' ' + a.lastName,
+        number: a.jerseyNumber || 10,
+        position: a.position || 'MC',
+        x: 50, y: 50
+      }));
+      AppState.teams.home.players = localPlayers;
+      return true;
+    }
+    
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return false;
     const d = JSON.parse(raw);
@@ -1024,13 +947,22 @@ function loadState() {
 
 function clearSavedState() { localStorage.removeItem(STORAGE_KEY); }
 
-function addPass(fromTeam, fromId, toTeam, toId, type, zone) {
-  const finalZone = zone || getPlayerZone(toTeam, toId);
-  AppState.passes.push({
+function addPass(fromTeam, fromId, toTeam, toId, type, zone, toX, toY) {
+  const finalZone = zone || (toId ? getPlayerZone(toTeam, toId) : getZoneAt(toX, toY, fromTeam));
+  const newPass = {
     id: Date.now() + '-' + Math.random().toString(36).slice(2),
-    fromTeam, fromId, toTeam, toId, type, zone: finalZone, timestamp: Date.now()
-  });
+    fromTeam, fromId, toTeam, toId, type, zone: finalZone, timestamp: Date.now(),
+    toX, toY
+  };
+  AppState.passes.push(newPass);
   saveState();
+  
+  try {
+    window.parent.postMessage({
+      type: 'MAP_PASES_ADD_PASS',
+      pass: newPass
+    }, '*');
+  } catch(e) {}
 }
 
 function getZoneName(c, r, team) {
@@ -1121,7 +1053,7 @@ function drawField() {
   const linesEl = document.getElementById('layer-field-lines');
   if (!grassEl || !linesEl) return;
   const F = FIELD, lw = 1.5, lc = 'rgba(255,255,255,0.35)';
-  grassEl.innerHTML = \`<rect x="0" y="0" width="\${F.svgW}" height="\${F.svgH}" fill="#080d14"/><rect x="\${F.left}" y="\${F.top}" width="\${F.fieldW}" height="\${F.fieldH}" fill="url(#grass-stripes)"/><rect x="\${F.left}" y="\${F.top}" width="\${F.fieldW}" height="\${F.fieldH}" fill="url(#field-vignette)" opacity="0.6"/>\`;
+  grassEl.innerHTML = \`<rect x="0" y="0" width="\${F.svgW}" height="\${F.svgH}" fill="#0b0d0b"/><rect x="\${F.left}" y="\${F.top}" width="\${F.fieldW}" height="\${F.fieldH}" fill="url(#grass-stripes)"/><rect x="\${F.left}" y="\${F.top}" width="\${F.fieldW}" height="\${F.fieldH}" fill="url(#field-vignette)" opacity="0.6"/>\`;
   const penL=F.midX-F.penAreaHalfW, gaL=F.midX-F.goalAreaHalfW, glL=F.midX-F.goalHalfW, r=F.cornerArcR;
   const d=F.penAreaH-F.penSpotDist, arcOffset=Math.sqrt(F.centerCircleR**2-d**2);
   const arcX1=F.midX-arcOffset, arcX2=F.midX+arcOffset;
@@ -1330,20 +1262,17 @@ function handlePassClick(team, id) {
   if (flow.state === 'idle') { flow.state = 'from'; flow.from = { team, id }; setStatusBar('from', team, id); renderPlayers(); return; }
   if (flow.state === 'from') {
     if (flow.from.team === team && flow.from.id === id) { cancelPassFlow(); return; }
-    if (flow.from.team !== team) { flashStatusError('Los pases son entre jugadores del mismo equipo'); return; }
-    flow.to = { team, id };
-    if (AppState.layoutMode === 'heatmap') {
-      flow.state = 'zone'; setStatusBar('zone', team, id);
-      const fromP = AppState.teams[flow.from.team].players.find(p => p.id === flow.from.id);
-      const toP = AppState.teams[flow.to.team].players.find(p => p.id === flow.to.id);
-      if (fromP && toP) {
-        const tl = document.getElementById('layer-temp-line');
-        if (tl) tl.innerHTML = \`<line x1="\${fromP.x.toFixed(1)}" y1="\${fromP.y.toFixed(1)}" x2="\${toP.x.toFixed(1)}" y2="\${toP.y.toFixed(1)}" stroke="rgba(255,255,255,0.75)" stroke-width="2.5" stroke-dasharray="7,5" marker-end="url(#arrow-temp)"/>\`;
-      }
-      renderPlayers(); renderPanelsGrid();
+    const fromTeam = flow.from.team;
+    const fromId = flow.from.id;
+    if (fromTeam === team) {
+      addPass(fromTeam, fromId, team, id, 'complete');
     } else {
-      flow.state = 'to'; flow.zone = getPlayerZone(team, id); showPassConfirmModal(flow.from, flow.to);
+      addPass(fromTeam, fromId, team, id, 'intercepted');
     }
+    cancelPassFlow();
+    renderPasses();
+    updateStats();
+    updateRecentPasses();
   }
 }
 
@@ -1410,11 +1339,17 @@ function renderPasses() {
     if (!filters.showComplete && p.type === 'complete') return false;
     if (!filters.showIntercepted && p.type === 'intercepted') return false;
     if (!visIds[p.fromTeam]?.has(p.fromId)) return false;
-    if (!visIds[p.toTeam]?.has(p.toId)) return false;
+    if (p.toId && !visIds[p.toTeam]?.has(p.toId)) return false;
     return true;
   });
   const groups = {};
-  filtered.forEach(p => { const key = \`\${p.fromTeam}:\${p.fromId}→\${p.toTeam}:\${p.toId}:\${p.type}\`; if (!groups[key]) groups[key] = { p, count: 0 }; groups[key].count++; });
+  filtered.forEach(p => {
+    const key = p.toId 
+      ? \`\${p.fromTeam}:\${p.fromId}→\${p.toTeam}:\${p.toId}:\${p.type}\`
+      : \`\${p.fromTeam}:\${p.fromId}→space:\${p.toX.toFixed(1)},\${p.toY.toFixed(1)}:\${p.type}\`;
+    if (!groups[key]) groups[key] = { p, count: 0 };
+    groups[key].count++;
+  });
   let html = '';
   Object.values(groups).forEach(g => { html += buildArrow(g.p, g.count); });
   layer.innerHTML = html;
@@ -1422,14 +1357,27 @@ function renderPasses() {
 
 function buildArrow(pass, count) {
   const fromP = AppState.teams[pass.fromTeam].players.find(p => p.id === pass.fromId);
-  const toP = AppState.teams[pass.toTeam].players.find(p => p.id === pass.toId);
-  if (!fromP || !toP) return '';
+  if (!fromP) return '';
+  let toX, toY;
+  if (pass.toId) {
+    const toP = AppState.teams[pass.toTeam].players.find(p => p.id === pass.toId);
+    if (!toP) return '';
+    toX = toP.x;
+    toY = toP.y;
+  } else if (pass.toX !== undefined && pass.toY !== undefined) {
+    toX = pass.toX;
+    toY = pass.toY;
+  } else {
+    return '';
+  }
   const complete = pass.type === 'complete', color = complete ? '#22c55e' : '#f87171', markerId = complete ? 'arrow-complete' : 'arrow-intercepted';
   const opacity = Math.min(0.40 + (count-1)*0.12, 0.88), sw = Math.min(1.5 + (count-1)*0.6, 5);
-  const dx=toP.x-fromP.x, dy=toP.y-fromP.y, dist=Math.sqrt(dx*dx+dy*dy);
+  const dx=toX-fromP.x, dy=toY-fromP.y, dist=Math.sqrt(dx*dx+dy*dy);
   if (dist < 1) return '';
   const ux=dx/dist, uy=dy/dist, r=PLAYER_R+5;
-  const x1=fromP.x+ux*r, y1=fromP.y+uy*r, x2=toP.x-ux*(r+9), y2=toP.y-uy*(r+9);
+  const x1=fromP.x+ux*r, y1=fromP.y+uy*r;
+  const x2 = pass.toId ? toX-ux*(r+9) : toX;
+  const y2 = pass.toId ? toY-uy*(r+9) : toY;
   const label = count > 1 ? (() => { const mx=(x1+x2)/2-uy*11, my=(y1+y2)/2+ux*11; return \`<text x="\${mx.toFixed(1)}" y="\${my.toFixed(1)}" fill="\${color}" font-size="10.5" font-family="Inter,sans-serif" font-weight="800" text-anchor="middle" dominant-baseline="middle" opacity="\${Math.min(opacity+0.3,1)}" style="text-shadow:0 1px 3px rgba(0,0,0,0.95)">\${count}</text>\`; })() : '';
   return \`<g class="pass-arrow"><line x1="\${x1.toFixed(1)}" y1="\${y1.toFixed(1)}" x2="\${x2.toFixed(1)}" y2="\${y2.toFixed(1)}" stroke="\${color}" stroke-width="\${sw.toFixed(1)}" opacity="\${opacity.toFixed(2)}" marker-end="url(#\${markerId})"/>\${label}</g>\`;
 }
@@ -1476,10 +1424,18 @@ function confirmShot(type) {
   const flow = AppState.shotFlow, playerSelect = document.getElementById('shot-player-select');
   const selectedPlayerId = playerSelect.value;
   if (!selectedPlayerId) { alert('Por favor seleccioná el jugador.'); return; }
-  AppState.shots.push({ id: Date.now()+'-'+Math.random().toString(36).slice(2), team: flow.team, playerId: selectedPlayerId, x: flow.x, y: flow.y, type, timestamp: Date.now() });
+  const newShot = { id: Date.now()+'-'+Math.random().toString(36).slice(2), team: flow.team, playerId: selectedPlayerId, x: flow.x, y: flow.y, type, timestamp: Date.now() };
+  AppState.shots.push(newShot);
   closeShotConfirmModal(); cancelShotFlow(); saveState();
   renderPlayers(); renderPasses(); updateStats(); updateRecentPasses();
   renderPanelsGrid();
+  
+  try {
+    window.parent.postMessage({
+      type: 'MAP_PASES_ADD_SHOT',
+      shot: newShot
+    }, '*');
+  } catch(e) {}
 }
 
 function closeShotConfirmModal() { document.getElementById('shot-confirm-modal').classList.remove('active'); }
@@ -1535,7 +1491,7 @@ function getPlayerStats(team, id) {
   const total=passes.length, complete=passes.filter(p => p.type==='complete').length, intercepted=total-complete;
   const accuracy = total > 0 ? Math.round(complete/total*100) : 0;
   const tc = {};
-  passes.forEach(p => { const k=\`\${p.toTeam}|\${p.toId}\`; tc[k]=(tc[k]||0)+1; });
+  passes.filter(p => p.toId).forEach(p => { const k=\`\${p.toTeam}|\${p.toId}\`; tc[k]=(tc[k]||0)+1; });
   const topTargets = Object.entries(tc).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k]) => {
     const [t,pid]=k.split('|'), pl=AppState.teams[t].players.find(p=>p.id===pid);
     return pl ? \`#\${pl.number} \${pl.name.split(' ')[0]}\` : '?';
@@ -1597,10 +1553,12 @@ function updateRecentPasses() {
   if (!recent.length) { el.innerHTML='<p class="empty-state">Sin pases aún</p>'; return; }
   el.innerHTML = recent.map(p => {
     const fp=AppState.teams[p.fromTeam].players.find(pl=>pl.id===p.fromId);
-    const tp=AppState.teams[p.toTeam].players.find(pl=>pl.id===p.toId);
-    if (!fp||!tp) return '';
+    if (!fp) return '';
+    const tp=p.toId ? AppState.teams[p.toTeam].players.find(pl=>pl.id===p.toId) : null;
     const color=AppState.teams[p.fromTeam].color, cls=p.type==='complete'?'rp-ok':'rp-err', icon=p.type==='complete'?'✓':'✗';
-    return \`<div class="rp-item \${cls}"><span class="rp-icon">\${icon}</span><span class="rp-text" style="color:\${color}">#\${fp.number}→#\${tp.number}</span><span class="rp-names">\${fp.name.split(' ')[0]} → \${tp.name.split(' ')[0]}</span></div>\`;
+    const toLabel = tp ? '#' + tp.number : 'Espacio';
+    const toName = tp ? tp.name.split(' ')[0] : 'Interceptado';
+    return \`<div class="rp-item \${cls}"><span class="rp-icon">\${icon}</span><span class="rp-text" style="color:\${color}">#\${fp.number}→\${toLabel}</span><span class="rp-names">\${fp.name.split(' ')[0]} → \${toName}</span></div>\`;
   }).join('');
 }
 
@@ -1616,8 +1574,8 @@ function exportCSV() {
   const rows=[['Equipo','Desde_Num','Desde_Nombre','Hacia_Num','Hacia_Nombre','Tipo','Timestamp']];
   AppState.passes.forEach(p => {
     const fp=AppState.teams[p.fromTeam].players.find(pl=>pl.id===p.fromId);
-    const tp=AppState.teams[p.toTeam].players.find(pl=>pl.id===p.toId);
-    rows.push([AppState.teams[p.fromTeam].name, fp?.number??'', fp?.name??'', tp?.number??'', tp?.name??'', p.type==='complete'?'Completado':'Interceptado', new Date(p.timestamp).toISOString()]);
+    const tp=p.toId ? AppState.teams[p.toTeam].players.find(pl=>pl.id===p.toId) : null;
+    rows.push([AppState.teams[p.fromTeam].name, fp?.number??'', fp?.name??'', tp?.number??'', tp?.name??(p.toX ? 'Espacio (Interceptado)' : ''), p.type==='complete'?'Completado':'Interceptado', new Date(p.timestamp).toISOString()]);
   });
   const csv='\\uFEFF'+rows.map(r=>r.map(v=>\`"\${String(v).replace(/"/g,'""')}"\`).join(',')).join('\\r\\n');
   download(new Blob([csv],{type:'text/csv;charset=utf-8'}), \`mapa-pases-\${datestamp()}.csv\`);
@@ -1644,8 +1602,8 @@ function datestamp() { return new Date().toISOString().slice(0,10); }
 // SETUP MODAL
 // ============================================================
 let setupStep = 1;
-function showSetupModal() { goToStep(1); document.getElementById('setup-modal').classList.add('active'); }
-function hideSetupModal() { document.getElementById('setup-modal').classList.remove('active'); }
+function showSetupModal() {}
+function hideSetupModal() {}
 
 function goToStep(n) {
   setupStep=n;
@@ -1676,60 +1634,30 @@ function collectPlayers(team) {
 }
 
 function setupSetupModal() {
-  document.getElementById('btn-next-1').addEventListener('click', () => {
-    AppState.teams.home.name=document.getElementById('home-name').value.trim()||'Local';
-    AppState.teams.home.color=document.getElementById('home-color').value;
-    AppState.teams.home.formation=document.getElementById('home-formation').value;
-    AppState.teams.away.name=document.getElementById('away-name').value.trim()||'Visitante';
-    AppState.teams.away.color=document.getElementById('away-color').value;
-    AppState.teams.away.formation=document.getElementById('away-formation').value;
-    document.getElementById('step2-title').textContent=AppState.teams.home.name;
-    document.getElementById('step2-title').style.color=AppState.teams.home.color;
-    buildPlayerTable('home'); goToStep(2);
-  });
-  document.getElementById('btn-next-2').addEventListener('click', () => {
-    document.getElementById('step3-title').textContent=AppState.teams.away.name;
-    document.getElementById('step3-title').style.color=AppState.teams.away.color;
-    buildPlayerTable('away'); goToStep(3);
-  });
-  document.getElementById('btn-finish').addEventListener('click', () => {
-    AppState.teams.home.players=collectPlayers('home');
-    AppState.teams.away.players=collectPlayers('away');
-    AppState.setupDone=true; hideSetupModal(); initMainApp(); saveState();
-  });
-  document.getElementById('btn-back-2').addEventListener('click', ()=>goToStep(1));
-  document.getElementById('btn-back-3').addEventListener('click', ()=>goToStep(2));
-  document.querySelectorAll('.color-swatch').forEach(btn => {
-    btn.addEventListener('click', ()=>document.getElementById(\`\${btn.dataset.team}-color\`).value=btn.dataset.color);
-  });
-  document.getElementById('btn-setup').addEventListener('click', () => {
-    document.getElementById('home-name').value=AppState.teams.home.name;
-    document.getElementById('home-color').value=AppState.teams.home.color;
-    document.getElementById('home-formation').value=AppState.teams.home.formation;
-    document.getElementById('away-name').value=AppState.teams.away.name;
-    document.getElementById('away-color').value=AppState.teams.away.color;
-    document.getElementById('away-formation').value=AppState.teams.away.formation;
-    showSetupModal();
-  });
-  document.getElementById('btn-reset-match').addEventListener('click', () => {
-    if (!AppState.passes.length && !AppState.teams.home.players.length) { showSetupModal(); return; }
-    if (confirm('¿Comenzar un nuevo partido? Se borrarán todos los datos.')) {
-      AppState.passes=[]; AppState.shots=[];
-      AppState.teams.home={name:'Local',color:'#3b82f6',formation:'4-4-2',players:[]};
-      AppState.teams.away={name:'Visitante',color:'#ef4444',formation:'4-4-2',players:[]};
-      AppState.passMode=false; AppState.passFlow={state:'idle',from:null};
-      AppState.shotMode=false; AppState.shotFlow={state:'idle',team:null,playerId:null};
-      AppState.setupDone=false; AppState.filters={showPassesHome:true,showPassesAway:true,showComplete:true,showIntercepted:true};
-      AppState.viewMode='full'; AppState.layoutMode='simple';
-      cancelPassFlow(); clearSavedState();
-      document.getElementById('home-name').value='Local'; document.getElementById('home-color').value='#3b82f6'; document.getElementById('home-formation').value='4-4-2';
-      document.getElementById('away-name').value='Visitante'; document.getElementById('away-color').value='#ef4444'; document.getElementById('away-formation').value='4-4-2';
-      const passBtn=document.getElementById('btn-pass-mode');
-      if (passBtn) { passBtn.classList.remove('recording'); passBtn.innerHTML='<span class="rdot"></span>Pase'; }
-      renderPlayers(); renderPasses(); updateStats(); updateRecentPasses(); updateLayoutUI(); renderPanelsGrid();
-      showSetupModal();
-    }
-  });
+  const btnSetup = document.getElementById('btn-setup');
+  if (btnSetup) btnSetup.style.display = 'none';
+  const btnReset = document.getElementById('btn-reset-match');
+  if (btnReset) {
+    btnReset.addEventListener('click', () => {
+      if (confirm('¿Comenzar un nuevo partido? Se borrarán todos los datos.')) {
+        AppState.passes=[]; AppState.shots=[];
+        AppState.teams.home={name:'Local',color:'#3b82f6',formation:'4-4-2',players:[]};
+        AppState.teams.away={name:'Visitante',color:'#ef4444',formation:'4-4-2',players:[]};
+        AppState.passMode=false; AppState.passFlow={state:'idle',from:null};
+        AppState.shotMode=false; AppState.shotFlow={state:'idle',team:null,playerId:null};
+        AppState.setupDone=false; AppState.filters={showPassesHome:true,showPassesAway:true,showComplete:true,showIntercepted:true};
+        AppState.viewMode='full'; AppState.layoutMode='simple';
+        cancelPassFlow(); clearSavedState();
+        const passBtn=document.getElementById('btn-pass-mode');
+        if (passBtn) { passBtn.classList.remove('recording'); passBtn.innerHTML='<span class="rdot"></span>Pase'; }
+        renderPlayers(); renderPasses(); updateStats(); updateLayoutUI(); renderPanelsGrid();
+        
+        try {
+          window.parent.postMessage({ type: 'MAP_PASES_RESET' }, '*');
+        } catch(e) {}
+      }
+    });
+  }
 }
 
 function initMainApp() {
@@ -1905,6 +1833,16 @@ function renderPanelsGrid() {
     initTempLine(fieldSvg);
     fieldSvg.addEventListener('click', e => {
       if (e.target.closest('.player-group')) return;
+      if (AppState.passMode && AppState.passFlow.state === 'from') {
+        const pt = svgPoint(fieldSvg, e);
+        const flow = AppState.passFlow;
+        addPass(flow.from.team, flow.from.id, flow.from.team, null, 'intercepted', null, pt.x, pt.y);
+        cancelPassFlow();
+        renderPasses();
+        updateStats();
+        updateRecentPasses();
+        return;
+      }
       if (AppState.shotMode && AppState.shotFlow.state==='spot') { handleFieldClickForShot(svgPoint(fieldSvg,e)); }
     });
     if (AppState.passMode) fieldSvg.classList.add('pass-mode');
@@ -1970,14 +1908,25 @@ function handleHeatmapZoneClick(col, row) {
 // ============================================================
 // BOOT
 // ============================================================
+
+const athletes = ${JSON.stringify(athletesData || [])};
 document.addEventListener('DOMContentLoaded', () => {
+  // Render players list in sidebar
+  const playersList = document.getElementById('athletes-list');
+  if (playersList) {
+    if (athletes.length === 0) {
+      playersList.innerHTML = '<p class="empty-state">No hay jugadores en esta categoría</p>';
+    } else {
+      playersList.innerHTML = athletes.map(a => '<div class="athlete-item"><span class="athlete-name">' + a.firstName + ' ' + a.lastName + '</span></div>').join('');
+    }
+  }
+
   setupSetupModal(); setupPassModeBtn(); setupPassModal(); setupShotModal();
   setupShotModeBtn(); setupLayoutButtons(); setupViewModeButtons(); setupTacticalFilters();
   setupFormationSelects(); setupUndo(); setupFilters(); setupStatsTabs();
   setupPlayerFilter(); setupExport(); setupCancelBtn(); setupKeyboard();
   const hasSave=loadState();
-  if (hasSave) { hideSetupModal(); initMainApp(); }
-  else { document.getElementById('setup-modal').classList.add('active'); }
+  initMainApp();
 });
 </script>
 </body>
@@ -1987,8 +1936,152 @@ document.addEventListener('DOMContentLoaded', () => {
  * MapaPases — React component that embeds the full pass map app
  * using an srcdoc iframe to avoid CSS/JS namespace conflicts.
  */
+
+import dashboardService from '../services/dashboardService';
+import passMapService from '../services/passMapService';
+
 const MapaPases = () => {
   const iframeRef = useRef(null);
+  const { selectedTeam } = useAuth();
+  const [athletes, setAthletes] = React.useState([]);
+  const [activeMatch, setActiveMatch] = React.useState(null);
+  const [initialPasses, setInitialPasses] = React.useState([]);
+  const [initialShots, setInitialShots] = React.useState([]);
+  const HTML_VERSION = 7;
+
+  React.useEffect(() => {
+    const fetchAthletes = async () => {
+      try {
+        const token = localStorage.getItem('token') || localStorage.getItem('authToken') || localStorage.getItem('access_token');
+        if (!token) return;
+        const users = await userService.getUsers();
+        const categoryAthletes = selectedTeam
+          ? users.filter(u => u.role === 'deportista' && u.clubId === selectedTeam.clubId)
+          : users.filter(u => u.role === 'deportista');
+        setAthletes(categoryAthletes);
+      } catch (error) {
+        if (!error?.message?.includes('401')) {
+          console.error("Error fetching athletes:", error);
+        }
+      }
+    };
+    fetchAthletes();
+  }, [selectedTeam]);
+
+  // Cargar partido activo y eventos de la BDD
+  React.useEffect(() => {
+    const loadActiveMatchAndEvents = async () => {
+      if (!selectedTeam?.id) return;
+      try {
+        const recentMatches = await dashboardService.getRecentMatches(selectedTeam.id);
+        if (recentMatches && recentMatches.length > 0) {
+          const match = recentMatches[0];
+          setActiveMatch(match);
+          
+          const dbEvents = await passMapService.getPassMapData(match.id);
+          
+          const loadedPasses = [];
+          const loadedShots = [];
+          
+          dbEvents.forEach(evt => {
+            if (evt.eventType === 'pass') {
+              loadedPasses.push({
+                id: evt.id.toString(),
+                fromTeam: 'home',
+                fromId: evt.athleteId.toString(),
+                toTeam: 'home',
+                toId: evt.xEnd ? '1' : null,
+                type: evt.success ? 'complete' : 'intercepted',
+                toX: Number(evt.xEnd),
+                toY: Number(evt.yEnd),
+                timestamp: new Date(evt.createdAt).getTime()
+              });
+            } else if (evt.eventType === 'shot') {
+              loadedShots.push({
+                id: evt.id.toString(),
+                team: 'home',
+                playerId: evt.athleteId.toString(),
+                x: Number(evt.xStart),
+                y: Number(evt.yStart),
+                type: evt.success ? 'goal' : 'miss',
+                timestamp: new Date(evt.createdAt).getTime()
+              });
+            }
+          });
+          
+          setInitialPasses(loadedPasses);
+          setInitialShots(loadedShots);
+        }
+      } catch (error) {
+        console.error("Error al cargar partido activo y eventos:", error);
+      }
+    };
+    
+    loadActiveMatchAndEvents();
+  }, [selectedTeam]);
+
+  // Escuchar mensajes del iframe para guardar en la BDD
+  React.useEffect(() => {
+    const handleIframeMessage = async (event) => {
+      if (!event.data) return;
+      
+      if (event.data.type === 'MAP_PASES_ADD_PASS') {
+        const { pass } = event.data;
+        if (activeMatch?.id) {
+          try {
+            await passMapService.savePassMapEvent({
+              matchId: activeMatch.id,
+              athleteId: parseInt(pass.fromId) || 1,
+              eventType: 'pass',
+              xStart: 50.00,
+              yStart: 50.00,
+              xEnd: Number(pass.toX) || null,
+              yEnd: Number(pass.toY) || null,
+              success: pass.type === 'complete',
+              minute: 45
+            });
+          } catch (error) {
+            console.error("Error al guardar pase en BDD:", error);
+          }
+        }
+      } else if (event.data.type === 'MAP_PASES_ADD_SHOT') {
+        const { shot } = event.data;
+        if (activeMatch?.id) {
+          try {
+            await passMapService.savePassMapEvent({
+              matchId: activeMatch.id,
+              athleteId: parseInt(shot.playerId) || 1,
+              eventType: 'shot',
+              xStart: Number(shot.x),
+              yStart: Number(shot.y),
+              success: shot.type === 'goal',
+              minute: 45
+            });
+          } catch (error) {
+            console.error("Error al guardar remate en BDD:", error);
+          }
+        }
+      } else if (event.data.type === 'MAP_PASES_RESET') {
+        if (activeMatch?.id) {
+          try {
+            await passMapService.clearMatch(activeMatch.id);
+          } catch (error) {
+            console.error("Error al limpiar mapa de pases en BDD:", error);
+          }
+        }
+      }
+    };
+    
+    window.addEventListener('message', handleIframeMessage);
+    return () => window.removeEventListener('message', handleIframeMessage);
+  }, [activeMatch]);
+
+  // Escribir srcDoc en el iframe
+  React.useEffect(() => {
+    if (iframeRef.current) {
+      iframeRef.current.srcdoc = getMapaPasesHtml(athletes, initialPasses, initialShots);
+    }
+  }, [athletes, initialPasses, initialShots, HTML_VERSION]);
 
   return (
     <div
@@ -2003,7 +2096,7 @@ const MapaPases = () => {
     >
       <iframe
         ref={iframeRef}
-        srcDoc={MAPA_PASES_HTML}
+        key={HTML_VERSION}
         title="Mapa de Pases"
         style={{
           width: '100%',

@@ -1,10 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Target, Trophy, Calendar, TrendingUp, Plus, Edit, Trash2, CheckCircle, Clock, Award, Zap, Heart, MapPin, Flame, Star, ChevronRight, X } from 'lucide-react';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
-const Objetivos = () => {
+const Objetivos = ({ addGoalTrigger }) => {
   const [activeTab, setActiveTab] = useState('activos');
   const [showAddModal, setShowAddModal] = useState(false);
+
+  useEffect(() => {
+    if (addGoalTrigger > 0) {
+      setShowAddModal(true);
+    }
+  }, [addGoalTrigger]);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [selectedGoal, setSelectedGoal] = useState(null);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -294,15 +300,18 @@ const Objetivos = () => {
   const TabButton = ({ id, label, active, onClick, count }) => (
     <button
       onClick={onClick}
-      className={`px-4 py-2 rounded-lg transition-colors flex items-center gap-2 ${
-        active ? 'bg-blue-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'
-      }`}
+      className={active ? 'linear-button-primary' : 'linear-button'}
+      style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
     >
       {label}
       {count !== undefined && (
-        <span className={`px-2 py-1 rounded-full text-xs ${
-          active ? 'bg-blue-500' : 'bg-gray-700'
-        }`}>
+        <span style={{ 
+          padding: '2px 8px', 
+          borderRadius: '99px', 
+          fontSize: '11px', 
+          background: active ? 'var(--bg-overlay)' : 'var(--border)',
+          color: active ? 'var(--text-primary)' : 'var(--text-muted)'
+        }}>
           {count}
         </span>
       )}
@@ -317,16 +326,17 @@ const Objetivos = () => {
           setSelectedGoal(goal);
           setShowDetailModal(true);
         }}
-        className="bg-gray-900 rounded-xl p-6 border border-gray-800 hover:border-gray-700 transition-colors cursor-pointer"
+        className="linear-card cursor-pointer"
+        style={{ padding: '24px', transition: 'border-color 0.2s' }}
+        onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--border-focus)'}
+        onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border)'}
       >
         <div className="flex items-start justify-between mb-4">
           <div className="flex items-center gap-3">
-            <div className={`${goal.color} p-3 rounded-lg`}>
-              <IconComponent size={24} className="text-white" />
-            </div>
+            <IconComponent size={18} style={{ color: 'var(--text-faint)' }} />
           <div>
-            <h3 className="font-semibold text-lg">{goal.title}</h3>
-            <p className="text-sm text-gray-400">{goal.description}</p>
+            <h3 className="font-semibold text-lg font-display" style={{ color: 'var(--text-primary)' }}>{goal.title}</h3>
+            <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>{goal.description}</p>
           </div>
         </div>
         <div className="flex gap-2">
@@ -341,90 +351,77 @@ const Objetivos = () => {
 
       <div className="mb-4">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-sm text-gray-400">Progreso</span>
-          <span className="text-sm font-semibold">{goal.progress.toFixed(1)}%</span>
+          <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)' }}>Progreso</span>
+          <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)' }}>{goal.progress.toFixed(1)}%</span>
         </div>
-        <div className="w-full bg-gray-800 rounded-full h-3">
+        <div className="w-full rounded-full h-2" style={{ background: 'var(--bg-overlay)' }}>
           <div 
-            className="h-3 rounded-full bg-gradient-to-r from-blue-500 to-green-500"
-            style={{ width: `${goal.progress}%` }}
+            className="h-2 rounded-full"
+            style={{ width: `${goal.progress}%`, background: 'var(--accent)' }}
           />
         </div>
-        <div className="flex items-center justify-between mt-2 text-sm">
-          <span className="text-gray-400">{goal.current} / {goal.target} {goal.unit}</span>
-          <span className="text-gray-400">Meta: {goal.deadline}</span>
+        <div className="flex items-center justify-between mt-2">
+          <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{goal.current} / {goal.target} {goal.unit}</span>
+          <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Meta: {goal.deadline}</span>
         </div>
       </div>
 
-      <div className="flex items-center justify-between text-sm">
+      <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <div>
-            <p className="text-gray-400">Esta semana</p>
-            <p className="font-semibold">{goal.weeklyProgress} / {goal.weeklyTarget}</p>
+            <p style={{ fontSize: '11px', color: 'var(--text-faint)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>Esta semana</p>
+            <p className="font-semibold" style={{ color: 'var(--text-primary)' }}>{goal.weeklyProgress} / {goal.weeklyTarget}</p>
           </div>
         </div>
-        <ChevronRight size={20} className="text-gray-400" />
+        <ChevronRight size={16} style={{ color: 'var(--text-faint)' }} />
       </div>
     </div>
     );
   };
 
   return (
-    <div className="min-h-screen bg-gray-950 text-gray-100 p-6">
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold">Objetivos</h1>
-            <p className="text-gray-400 mt-1">Establece y alcanza tus metas deportivas</p>
-          </div>
-          <button 
-            onClick={() => setShowAddModal(true)}
-            className="bg-blue-600 hover:bg-blue-700 px-6 py-3 rounded-lg flex items-center gap-2 transition-colors"
-          >
-            <Plus size={20} />
-            Nuevo Objetivo
-          </button>
-        </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      <div className="w-full">
+
 
         {/* Stats */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
-            <div className="flex items-center gap-3 mb-2">
-              <Target className="text-blue-500" size={24} />
-              <span className="text-gray-400">Objetivos Activos</span>
+          <div className="linear-card" style={{ padding: '24px' }}>
+            <div className="flex items-center gap-2 mb-3">
+              <Target size={14} style={{ color: 'var(--text-faint)' }} />
+              <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-serif)' }}>Objetivos Activos</span>
             </div>
-            <p className="text-3xl font-bold">5</p>
-            <p className="text-sm text-green-400 mt-1">+2 este mes</p>
+            <p className="text-3xl font-bold font-display mb-2" style={{ color: 'var(--text-primary)' }}>5</p>
+            <p style={{ color: 'var(--success)', fontSize: '12px' }}>+2 este mes</p>
           </div>
-          <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
-            <div className="flex items-center gap-3 mb-2">
-              <Trophy className="text-yellow-500" size={24} />
-              <span className="text-gray-400">Completados</span>
+          <div className="linear-card" style={{ padding: '24px' }}>
+            <div className="flex items-center gap-2 mb-3">
+              <Trophy size={14} style={{ color: 'var(--text-faint)' }} />
+              <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-serif)' }}>Completados</span>
             </div>
-            <p className="text-3xl font-bold">12</p>
-            <p className="text-sm text-green-400 mt-1">+3 este mes</p>
+            <p className="text-3xl font-bold font-display mb-2" style={{ color: 'var(--text-primary)' }}>12</p>
+            <p style={{ color: 'var(--success)', fontSize: '12px' }}>+3 este mes</p>
           </div>
-          <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
-            <div className="flex items-center gap-3 mb-2">
-              <TrendingUp className="text-green-500" size={24} />
-              <span className="text-gray-400">Tasa de Éxito</span>
+          <div className="linear-card" style={{ padding: '24px' }}>
+            <div className="flex items-center gap-2 mb-3">
+              <TrendingUp size={14} style={{ color: 'var(--text-faint)' }} />
+              <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-serif)' }}>Tasa de Éxito</span>
             </div>
-            <p className="text-3xl font-bold">85%</p>
-            <p className="text-sm text-green-400 mt-1">+5% vs anterior</p>
+            <p className="text-3xl font-bold font-display mb-2" style={{ color: 'var(--text-primary)' }}>85%</p>
+            <p style={{ color: 'var(--success)', fontSize: '12px' }}>+5% vs anterior</p>
           </div>
-          <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
-            <div className="flex items-center gap-3 mb-2">
-              <Star className="text-purple-500" size={24} />
-              <span className="text-gray-400">Puntos Totales</span>
+          <div className="linear-card" style={{ padding: '24px' }}>
+            <div className="flex items-center gap-2 mb-3">
+              <Star size={14} style={{ color: 'var(--text-faint)' }} />
+              <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-serif)' }}>Puntos Totales</span>
             </div>
-            <p className="text-3xl font-bold">1,250</p>
-            <p className="text-sm text-blue-400 mt-1">+150 esta semana</p>
+            <p className="text-3xl font-bold font-display mb-2" style={{ color: 'var(--text-primary)' }}>1,250</p>
+            <p style={{ color: 'var(--text-muted)', fontSize: '12px' }}>+150 esta semana</p>
           </div>
         </div>
 
         {/* Tabs */}
-        <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
+        <div className="linear-card" style={{ padding: '24px' }}>
           <div className="flex gap-2">
             <TabButton 
               id="activos" 
@@ -472,7 +469,7 @@ const Objetivos = () => {
               {achievements.map(achievement => {
                 const AchievementIcon = achievement.icon;
                 return (
-                  <div key={achievement.id} className="bg-gray-900 rounded-xl p-6 border border-gray-800">
+                  <div key={achievement.id} className="linear-card" style={{ padding: '24px' }}>
                     <div className="flex items-center gap-4 mb-4">
                       <div className={`${achievement.color} p-3 rounded-lg`}>
                         <AchievementIcon size={24} className="text-white" />
@@ -495,8 +492,8 @@ const Objetivos = () => {
             </div>
 
             {/* Progress Chart */}
-            <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
-              <h3 className="text-xl font-bold mb-6">Progreso Mensual</h3>
+            <div className="linear-card" style={{ padding: '24px' }}>
+              <h3 className="text-xl font-bold mb-6 font-display" style={{ color: 'var(--text-primary)' }}>Progreso Mensual</h3>
               <ResponsiveContainer width="100%" height={300}>
                 <LineChart data={progressData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#374151" />

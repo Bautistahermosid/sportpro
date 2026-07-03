@@ -329,24 +329,24 @@ const CalendarView = ({ addEventRequest, onAddEventHandled, viewEventRequest, on
   const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
   return (
-    <div className="min-h-screen bg-gray-950 text-gray-100 p-6">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      <div className="w-full">
         {/* Calendar Header */}
-        <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
+        <div className="linear-card" style={{ padding: '24px' }}>
           <div className="flex items-center justify-between mb-6 flex-wrap gap-4">
             <div>
-              <h2 className="text-2xl font-bold">
+              <h2 className="text-2xl font-bold font-display" style={{ color: 'var(--text-primary)' }}>
                 {monthNames[currentMonth.getMonth()]} {currentMonth.getFullYear()}
               </h2>
-              <p className="text-gray-400 mt-1">Planificación de entrenamientos</p>
+              <p style={{ color: 'var(--text-faint)', fontSize: '14px', marginTop: '4px' }}>Planificación de entrenamientos</p>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
-              <div className="flex items-center gap-2 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm">
-                <Users size={16} className="text-gray-400" />
+              <div className="flex items-center gap-2" style={{ background: 'var(--bg-overlay)', border: '1px solid var(--border)', borderRadius: 'var(--radius)', padding: '6px 12px', fontSize: '13px' }}>
+                <Users size={14} style={{ color: 'var(--text-faint)' }} />
                 <select
                   value={athleteFilter}
                   onChange={(e) => setAthleteFilter(e.target.value)}
-                  className="bg-transparent text-white focus:outline-none"
+                  style={{ background: 'transparent', color: 'var(--text-primary)', border: 'none', outline: 'none' }}
                 >
                   <option value="all">Todos los deportistas</option>
                   {athleteOptions.map(option => (
@@ -360,19 +360,19 @@ const CalendarView = ({ addEventRequest, onAddEventHandled, viewEventRequest, on
               </div>
               <button 
                 onClick={previousMonth}
-                className="px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors"
+                className="linear-button"
               >
                 ← Anterior
               </button>
               <button 
                 onClick={() => setCurrentMonth(new Date())}
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
+                className="linear-button-primary"
               >
                 Hoy
               </button>
               <button 
                 onClick={nextMonth}
-                className="px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors"
+                className="linear-button"
               >
                 Siguiente →
               </button>
@@ -381,24 +381,24 @@ const CalendarView = ({ addEventRequest, onAddEventHandled, viewEventRequest, on
                   const today = new Date();
                   handleAddEvent(today.getFullYear(), today.getMonth(), today.getDate());
                 }}
-                className="px-4 py-2 bg-green-600 hover:bg-green-700 rounded-lg transition-colors flex items-center gap-2"
+                className="linear-button-primary"
               >
-                <Plus size={18} />
+                <Plus size={14} />
                 Agregar
               </button>
               <button 
                 onClick={exportEvents}
-                className="px-3 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors flex items-center gap-2"
+                className="linear-button"
                 title="Exportar eventos"
               >
-                <Download size={16} />
+                <Download size={14} />
               </button>
               <button 
                 onClick={importEvents}
-                className="px-3 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors flex items-center gap-2"
+                className="linear-button"
                 title="Importar eventos"
               >
-                <Upload size={16} />
+                <Upload size={14} />
               </button>
             </div>
           </div>
@@ -406,21 +406,23 @@ const CalendarView = ({ addEventRequest, onAddEventHandled, viewEventRequest, on
           {/* Search and Filters */}
           <div className="flex items-center gap-4 mb-6 flex-wrap">
             <div className="flex-1 min-w-[200px] relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+              <Search style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-faint)' }} size={14} />
               <input
                 type="text"
                 placeholder="Buscar actividades..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-gray-800 border border-gray-700 rounded-lg pl-10 pr-4 py-2 text-white focus:outline-none focus:border-blue-500"
+                className="linear-input"
+                style={{ paddingLeft: '32px', width: '100%' }}
               />
             </div>
             <div className="flex items-center gap-2 flex-wrap">
-              <Filter size={18} className="text-gray-400" />
+              <Filter size={14} style={{ color: 'var(--text-faint)' }} />
               <select
                 value={filterType}
                 onChange={(e) => setFilterType(e.target.value)}
-                className="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500"
+                className="linear-input"
+                style={{ width: 'auto' }}
               >
                 <option value="all">Todos los tipos</option>
                 {activityTypes.map(type => (
@@ -435,10 +437,10 @@ const CalendarView = ({ addEventRequest, onAddEventHandled, viewEventRequest, on
                   setEditingTypeId(null);
                   setShowTypeManager(true);
                 }}
-                className="flex items-center gap-2 px-3 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors text-sm"
+                className="linear-button"
               >
-                <Palette size={16} />
-                Gestionar tipos
+                <Palette size={14} />
+                Editar
               </button>
             </div>
           </div>
@@ -475,7 +477,7 @@ const CalendarView = ({ addEventRequest, onAddEventHandled, viewEventRequest, on
               // Empty cells for days before month starts
               for (let i = 0; i < startingDayOfWeek; i++) {
                 days.push(
-                  <div key={`empty-${i}`} className="bg-gray-800/30 rounded-lg p-2 min-h-[120px]"></div>
+                  <div key={`empty-${i}`} style={{ minHeight: '120px', background: 'var(--bg-surface)', borderRadius: 'var(--radius)', border: '1px dashed var(--border)' }}></div>
                 );
               }
 
@@ -489,12 +491,20 @@ const CalendarView = ({ addEventRequest, onAddEventHandled, viewEventRequest, on
                 days.push(
                   <div
                     key={day}
-                    className={`bg-gray-800 rounded-lg p-2 min-h-[120px] transition-all hover:bg-gray-700 hover:border-blue-500 border-2 ${
-                      isToday ? 'border-blue-500 shadow-lg shadow-blue-500/20' : 'border-transparent'
-                    }`}
+                    style={{ 
+                      minHeight: '120px', 
+                      background: 'var(--bg-overlay)', 
+                      borderRadius: 'var(--radius)', 
+                      padding: '8px', 
+                      border: isToday ? '2px solid var(--accent)' : '1px solid var(--border)',
+                      transition: 'all 0.2s',
+                      cursor: 'pointer'
+                    }}
+                    onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--border-focus)'}
+                    onMouseLeave={e => e.currentTarget.style.borderColor = isToday ? 'var(--accent)' : 'var(--border)'}
                   >
                     <div className="flex items-center justify-between mb-2">
-                      <div className={`text-sm font-semibold ${isToday ? 'text-blue-400' : 'text-gray-300'}`}>
+                      <div style={{ fontSize: '14px', fontWeight: 600, color: isToday ? 'var(--text-primary)' : 'var(--text-muted)' }}>
                         {day}
                       </div>
                       <button
@@ -543,57 +553,45 @@ const CalendarView = ({ addEventRequest, onAddEventHandled, viewEventRequest, on
         </div>
 
         {/* Stats Summary */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
-            <div className="flex items-center gap-3 mb-2">
-              <div className="bg-blue-500 p-2 rounded-lg">
-                <Activity size={20} />
-              </div>
-              <span className="text-gray-400">Sesiones</span>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6" style={{ marginTop: '24px' }}>
+          <div className="linear-card" style={{ padding: '24px' }}>
+            <div className="flex items-center gap-2 mb-3">
+              <Activity size={14} style={{ color: 'var(--text-faint)' }} />
+              <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-serif)' }}>Sesiones</span>
             </div>
-            <p className="text-3xl font-bold">{stats.totalSessions}</p>
-            <p className="text-sm text-green-400 mt-1">
+            <p className="text-3xl font-bold font-display" style={{ color: 'var(--text-primary)' }}>{stats.totalSessions}</p>
+            <p className="text-sm mt-1" style={{ color: 'var(--success)' }}>
               {stats.completedSessions} completadas
             </p>
           </div>
 
-          <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
-            <div className="flex items-center gap-3 mb-2">
-              <div className="bg-purple-500 p-2 rounded-lg">
-                <Zap size={20} />
-              </div>
-              <span className="text-gray-400">Horas totales</span>
+          <div className="linear-card" style={{ padding: '24px' }}>
+            <div className="flex items-center gap-2 mb-3">
+              <Zap size={14} style={{ color: 'var(--text-faint)' }} />
+              <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-serif)' }}>Horas totales</span>
             </div>
-            <p className="text-3xl font-bold">{stats.totalHours}</p>
-            <p className="text-sm text-gray-400 mt-1">Tiempo total de entrenamiento</p>
+            <p className="text-3xl font-bold font-display" style={{ color: 'var(--text-primary)' }}>{stats.totalHours}</p>
+            <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Tiempo total de entrenamiento</p>
           </div>
 
-          <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
-            <div className="flex items-center gap-3 mb-2">
-              <div className="bg-orange-500 p-2 rounded-lg">
-                <Flame size={20} />
-              </div>
-              <span className="text-gray-400">Intensidad media</span>
+          <div className="linear-card" style={{ padding: '24px' }}>
+            <div className="flex items-center gap-2 mb-3">
+              <Flame size={14} style={{ color: 'var(--text-faint)' }} />
+              <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-serif)' }}>Intensidad media</span>
             </div>
-            <p className="text-3xl font-bold">{stats.avgIntensity}</p>
-            <p className="text-sm text-yellow-400 mt-1">
+            <p className="text-3xl font-bold font-display" style={{ color: 'var(--text-primary)' }}>{stats.avgIntensity}</p>
+            <p className="text-sm mt-1" style={{ color: 'var(--warning)' }}>
               {stats.avgIntensity >= 2 ? 'Óptimo para tu nivel' : 'Puedes aumentar la intensidad'}
             </p>
           </div>
 
-          <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
-            <div className="flex items-center gap-3 mb-2">
-              <div className="bg-green-500 p-2 rounded-lg">
-                <Target size={20} />
-              </div>
-              <span className="text-gray-400">Adherencia</span>
+          <div className="linear-card" style={{ padding: '24px' }}>
+            <div className="flex items-center gap-2 mb-3">
+              <Target size={14} style={{ color: 'var(--text-faint)' }} />
+              <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-serif)' }}>Adherencia</span>
             </div>
-            <p className="text-3xl font-bold">{stats.adherence}%</p>
-            <p className={`text-sm mt-1 ${
-              stats.adherence >= 80 ? 'text-green-400' : 
-              stats.adherence >= 60 ? 'text-yellow-400' : 
-              'text-red-400'
-            }`}>
+            <p className="text-3xl font-bold font-display" style={{ color: 'var(--text-primary)' }}>{stats.adherence}%</p>
+            <p className="text-sm mt-1" style={{ color: stats.adherence >= 80 ? 'var(--success)' : stats.adherence >= 60 ? 'var(--warning)' : 'var(--danger)' }}>
               {stats.adherence >= 80 ? 'Excelente consistencia' : 
                stats.adherence >= 60 ? 'Buen progreso' : 
                'Necesitas mejorar'}
@@ -602,8 +600,8 @@ const CalendarView = ({ addEventRequest, onAddEventHandled, viewEventRequest, on
         </div>
 
         {/* Upcoming Events */}
-        <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
-          <h3 className="text-xl font-bold mb-4">Próximas Sesiones</h3>
+        <div className="linear-card" style={{ padding: '24px', marginTop: '24px' }}>
+          <h3 className="text-xl font-bold mb-4 font-display" style={{ color: 'var(--text-primary)' }}>Próximas Sesiones</h3>
           <div className="space-y-3">
             {Object.entries(calendarEvents)
               .filter(([date]) => {
@@ -630,7 +628,10 @@ const CalendarView = ({ addEventRequest, onAddEventHandled, viewEventRequest, on
                             setSelectedDate({ events: [event], day, month: month - 1, year });
                             setShowEventModal(true);
                           }}
-                          className="flex items-center justify-between p-4 bg-gray-800 rounded-lg border border-gray-700 hover:border-blue-500 transition-colors cursor-pointer mb-3"
+                          className="flex items-center justify-between p-4 cursor-pointer mb-3"
+                          style={{ background: 'var(--bg-overlay)', border: '1px solid var(--border)', borderRadius: 'var(--radius)', transition: 'border-color 0.2s' }}
+                          onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--border-focus)'}
+                          onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border)'}
                         >
                           <div className="flex items-center gap-4">
                             <div
@@ -640,23 +641,23 @@ const CalendarView = ({ addEventRequest, onAddEventHandled, viewEventRequest, on
                               {meta.emoji}
                             </div>
                             <div>
-                              <h4 className="font-semibold">{event.title}</h4>
-                              <p className="text-sm text-gray-400">
+                              <h4 className="font-semibold" style={{ color: 'var(--text-primary)' }}>{event.title}</h4>
+                              <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
                                 {new Date(date).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}
                               </p>
-                              <p className="text-xs text-gray-500">
+                              <p style={{ fontSize: '11px', color: 'var(--text-faint)' }}>
                                 Asignado a: {event.assignedTo || 'Todos'}
                               </p>
                             </div>
                           </div>
                           <div className="flex items-center gap-6 text-sm">
                             <div>
-                              <p className="text-gray-400">Hora</p>
-                              <p className="font-semibold">{event.time}</p>
+                              <p style={{ fontSize: '12px', color: 'var(--text-faint)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Hora</p>
+                              <p className="font-semibold" style={{ color: 'var(--text-primary)' }}>{event.time}</p>
                             </div>
                             <div>
-                              <p className="text-gray-400">Duración</p>
-                              <p className="font-semibold">{event.duration}</p>
+                              <p style={{ fontSize: '12px', color: 'var(--text-faint)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Duración</p>
+                              <p className="font-semibold" style={{ color: 'var(--text-primary)' }}>{event.duration}</p>
                             </div>
                             <div>
                               <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
@@ -892,6 +893,7 @@ const CalendarView = ({ addEventRequest, onAddEventHandled, viewEventRequest, on
           }}
           typeForm={typeForm}
           setTypeForm={setTypeForm}
+          editingTypeId={editingTypeId}
           onSave={(data) => {
             if (!data.label.trim()) {
               alert('Ingresa un nombre para el tipo de actividad.');
@@ -1083,100 +1085,149 @@ const AthleteSelector = ({ value, onChange, options }) => {
   );
 };
 
-const ActivityTypeManager = ({ onClose, typeForm, setTypeForm, onSave, onEdit, onNew, onDelete, activityTypes }) => (
-  <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" onClick={onClose}>
-    <div className="bg-gray-900 rounded-xl p-6 max-w-3xl w-full border border-gray-800" onClick={e => e.stopPropagation()}>
-      <div className="flex items-center justify-between mb-6">
-        <h3 className="text-2xl font-bold">Gestionar tipos de actividad</h3>
-        <button onClick={onClose} className="text-gray-400 hover:text-white">
-          <X size={24} />
-        </button>
+const ActivityTypeManager = ({ onClose, typeForm, setTypeForm, onSave, onEdit, onNew, onDelete, activityTypes, editingTypeId }) => (
+  <>
+    <div
+      style={{
+        position: 'fixed', top: 0, right: 0, bottom: 0,
+        width: '420px', maxWidth: '95vw', zIndex: 50,
+        background: '#0f110f',
+        borderLeft: '1px solid #1c221c',
+        boxShadow: '-4px 0 32px rgba(0,0,0,0.7)',
+        display: 'flex', flexDirection: 'column',
+        animation: 'slideInRight 0.32s cubic-bezier(0.4, 0, 0.2, 1)',
+        fontFamily: 'var(--font-sans)',
+      }}
+    >
+      {/* Header */}
+      <div style={{ padding: '0 16px', height: '40px', borderBottom: '1px solid #1c221c', background: '#0f110f', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <Palette size={13} style={{ color: '#7a917a' }} />
+          <span style={{ fontSize: '13px', fontWeight: 600, letterSpacing: '-0.02em', color: '#e6ede6' }}>Editar tipos de actividad</span>
+        </div>
+        <button onClick={onClose} className="btn-icon" style={{ color: '#7a917a' }}><X size={13} /></button>
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-3 max-h-96 overflow-y-auto pr-2">
+
+      {/* Subheader */}
+      <div style={{ padding: '8px 16px', borderBottom: '1px solid #1c221c', background: '#141714', flexShrink: 0 }}>
+        <p style={{ fontSize: '11px', color: '#7a917a', margin: 0 }}>Crea y administra los tipos de actividad del calendario</p>
+      </div>
+
+      {/* Content */}
+      <div style={{ flex: 1, overflowY: 'auto', padding: '10px 12px', background: '#0b0d0b' }}>
+
+        {/* Form nuevo/editar */}
+        <div style={{ background: '#141714', border: '1px solid #1c221c', borderRadius: '5px', padding: '12px', marginBottom: '12px' }}>
+          <p style={{ fontSize: '11px', fontWeight: 600, color: '#7a917a', textTransform: 'uppercase', letterSpacing: '0.06em', margin: '0 0 10px' }}>
+            {editingTypeId ? 'Editando tipo' : 'Nuevo tipo'}
+          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div>
+              <label style={{ display: 'block', fontSize: '11px', fontWeight: 500, color: '#7a917a', marginBottom: '4px' }}>Nombre</label>
+              <input
+                type="text"
+                value={typeForm.label}
+                onChange={(e) => setTypeForm(prev => ({ ...prev, label: e.target.value }))}
+                style={{ width: '100%', background: '#0b0d0b', border: '1px solid #1c221c', borderRadius: '4px', padding: '6px 10px', color: '#e6ede6', fontSize: '12px', outline: 'none', fontFamily: 'var(--font-sans)', boxSizing: 'border-box' }}
+                placeholder="Ej: Gimnasio"
+                onFocus={e => e.target.style.borderColor = '#273027'}
+                onBlur={e => e.target.style.borderColor = '#1c221c'}
+              />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '11px', fontWeight: 500, color: '#7a917a', marginBottom: '4px' }}>Emoji / Ícono</label>
+              <input
+                type="text"
+                value={typeForm.emoji}
+                onChange={(e) => setTypeForm(prev => ({ ...prev, emoji: e.target.value }))}
+                style={{ width: '100%', background: '#0b0d0b', border: '1px solid #1c221c', borderRadius: '4px', padding: '6px 10px', color: '#e6ede6', fontSize: '12px', outline: 'none', fontFamily: 'var(--font-sans)', boxSizing: 'border-box' }}
+                placeholder="Ej: 🏋️"
+                onFocus={e => e.target.style.borderColor = '#273027'}
+                onBlur={e => e.target.style.borderColor = '#1c221c'}
+              />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '11px', fontWeight: 500, color: '#7a917a', marginBottom: '4px' }}>Color</label>
+              <input
+                type="color"
+                value={typeForm.color}
+                onChange={(e) => setTypeForm(prev => ({ ...prev, color: e.target.value }))}
+                style={{ width: '100%', height: '32px', background: '#0b0d0b', border: '1px solid #1c221c', borderRadius: '4px', cursor: 'pointer', padding: '2px' }}
+              />
+            </div>
+            <div style={{ display: 'flex', gap: '6px', paddingTop: '4px' }}>
+              <button
+                type="button" onClick={onNew}
+                style={{ flex: 1, padding: '6px', background: '#0f110f', border: '1px solid #1c221c', borderRadius: '4px', color: '#7a917a', fontSize: '11px', fontWeight: 500, cursor: 'pointer', fontFamily: 'var(--font-sans)', transition: 'border-color 150ms' }}
+                onMouseEnter={e => e.currentTarget.style.borderColor = '#273027'}
+                onMouseLeave={e => e.currentTarget.style.borderColor = '#1c221c'}
+              >Limpiar</button>
+              <button
+                type="button" onClick={() => onSave(typeForm)}
+                style={{ flex: 1, padding: '6px', background: '#5CF281', border: '1px solid #5CF281', borderRadius: '4px', color: '#0b0d0b', fontSize: '11px', fontWeight: 600, cursor: 'pointer', fontFamily: 'var(--font-sans)', transition: 'background 150ms' }}
+                onMouseEnter={e => { e.currentTarget.style.background = '#7AF59A'; e.currentTarget.style.borderColor = '#7AF59A'; }}
+                onMouseLeave={e => { e.currentTarget.style.background = '#5CF281'; e.currentTarget.style.borderColor = '#5CF281'; }}
+              >Guardar</button>
+            </div>
+          </div>
+        </div>
+
+        {/* Lista de tipos */}
+        <p style={{ fontSize: '10px', fontWeight: 500, color: '#3e503e', textTransform: 'uppercase', letterSpacing: '0.06em', margin: '0 0 6px' }}>Tipos existentes</p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
           {activityTypes.map(type => (
-            <div key={type.id} className="flex items-center justify-between bg-gray-800 border border-gray-700 rounded-lg px-4 py-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full flex items-center justify-center text-2xl" style={{ backgroundColor: `${type.color}33` }}>
+            <div key={type.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#141714', border: '1px solid #1c221c', borderRadius: '5px', padding: '8px 10px', transition: 'border-color 150ms' }}
+              onMouseEnter={e => e.currentTarget.style.borderColor = '#273027'}
+              onMouseLeave={e => e.currentTarget.style.borderColor = '#1c221c'}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div style={{ width: '28px', height: '28px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px', background: `${type.color}22`, flexShrink: 0 }}>
                   {type.emoji}
                 </div>
                 <div>
-                  <p className="text-white font-semibold">{type.label}</p>
-                  <p className="text-xs text-gray-400">{type.value}</p>
+                  <p style={{ margin: 0, fontSize: '12px', fontWeight: 500, color: '#e6ede6' }}>{type.label}</p>
+                  <p style={{ margin: 0, fontSize: '10px', color: '#3e503e' }}>{type.value}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div style={{ display: 'flex', gap: '4px' }}>
                 <button
                   onClick={() => onEdit(type)}
-                  className="px-3 py-1 text-sm bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors"
+                  style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '26px', height: '26px', background: '#0f110f', border: '1px solid #1c221c', borderRadius: '4px', color: '#7a917a', cursor: 'pointer', transition: 'border-color 150ms' }}
+                  onMouseEnter={e => { e.currentTarget.style.borderColor = '#273027'; e.currentTarget.style.color = '#e6ede6'; }}
+                  onMouseLeave={e => { e.currentTarget.style.borderColor = '#1c221c'; e.currentTarget.style.color = '#7a917a'; }}
+                  title="Editar"
                 >
-                  Editar
+                  <Edit2 size={11} />
                 </button>
                 <button
                   onClick={() => onDelete(type.id)}
-                  className="px-3 py-1 text-sm bg-red-600 hover:bg-red-700 rounded-lg transition-colors flex items-center gap-1"
+                  style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '26px', height: '26px', background: '#0f110f', border: '1px solid #1c221c', borderRadius: '4px', color: '#e5534b', cursor: 'pointer', transition: 'border-color 150ms' }}
+                  onMouseEnter={e => e.currentTarget.style.borderColor = '#e5534b'}
+                  onMouseLeave={e => e.currentTarget.style.borderColor = '#1c221c'}
+                  title="Eliminar"
                 >
-                  <Trash size={14} />
-                  Eliminar
+                  <Trash size={11} />
                 </button>
               </div>
             </div>
           ))}
           {activityTypes.length === 0 && (
-            <p className="text-sm text-gray-400">No hay tipos registrados.</p>
+            <p style={{ fontSize: '11px', color: '#3e503e', textAlign: 'center', padding: '20px 0' }}>No hay tipos registrados.</p>
           )}
         </div>
-        <div className="bg-gray-800 border border-gray-700 rounded-lg p-4 space-y-4">
-          <h4 className="text-lg font-semibold text-white">Nuevo / editar tipo</h4>
-          <div>
-            <label className="block text-sm font-semibold text-gray-300 mb-1">Nombre</label>
-            <input
-              type="text"
-              value={typeForm.label}
-              onChange={(e) => setTypeForm(prev => ({ ...prev, label: e.target.value }))}
-              className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500"
-              placeholder="Ej: Gimnasio"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-semibold text-gray-300 mb-1">Emoji / Ícono</label>
-            <input
-              type="text"
-              value={typeForm.emoji}
-              onChange={(e) => setTypeForm(prev => ({ ...prev, emoji: e.target.value }))}
-              className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500"
-              placeholder="Ej: 🏋️"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-semibold text-gray-300 mb-1">Color</label>
-            <input
-              type="color"
-              value={typeForm.color}
-              onChange={(e) => setTypeForm(prev => ({ ...prev, color: e.target.value }))}
-              className="w-full h-10 bg-gray-900 border border-gray-700 rounded-lg cursor-pointer"
-            />
-          </div>
-          <div className="flex gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onNew}
-              className="flex-1 bg-gray-700 hover:bg-gray-600 rounded-lg px-3 py-2 text-sm"
-            >
-              Nuevo
-            </button>
-            <button
-              type="button"
-              onClick={() => onSave(typeForm)}
-              className="flex-1 bg-blue-600 hover:bg-blue-700 rounded-lg px-3 py-2 text-sm"
-            >
-              Guardar
-            </button>
-          </div>
-        </div>
+      </div>
+
+      {/* Footer */}
+      <div style={{ padding: '10px 12px', borderTop: '1px solid #1c221c', background: '#0f110f', flexShrink: 0, display: 'flex', justifyContent: 'flex-end' }}>
+        <button
+          onClick={onClose}
+          style={{ padding: '5px 16px', background: '#141714', border: '1px solid #1c221c', borderRadius: '4px', color: '#7a917a', cursor: 'pointer', fontSize: '11px', fontWeight: 500, fontFamily: 'var(--font-sans)', transition: 'border-color 150ms' }}
+          onMouseEnter={e => e.currentTarget.style.borderColor = '#273027'}
+          onMouseLeave={e => e.currentTarget.style.borderColor = '#1c221c'}
+        >Cerrar</button>
       </div>
     </div>
-  </div>
+  </>
 );
 
 const AddEventModal = ({ date, onSave, onClose, activityTypes, athleteOptions }) => {
@@ -1194,147 +1245,99 @@ const AddEventModal = ({ date, onSave, onClose, activityTypes, athleteOptions })
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!formData.title.trim()) {
-      alert('Por favor ingresa un título para la actividad');
-      return;
-    }
-    if (!formData.assignedTo.trim()) {
-      alert('Define a quién se asigna la actividad.');
-      return;
-    }
-    onSave({
-      ...formData,
-      duration: `${formData.duration} min`,
-    });
+    if (!formData.title.trim()) { alert('Por favor ingresa un título para la actividad'); return; }
+    if (!formData.assignedTo.trim()) { alert('Define a quién se asigna la actividad.'); return; }
+    onSave({ ...formData, duration: `${formData.duration} min` });
   };
 
+  const inputStyle = { width: '100%', background: '#0b0d0b', border: '1px solid #1c221c', borderRadius: '4px', padding: '6px 10px', color: '#e6ede6', fontSize: '12px', outline: 'none', fontFamily: 'var(--font-sans)', boxSizing: 'border-box' };
+  const labelStyle = { display: 'block', fontSize: '11px', fontWeight: 500, color: '#7a917a', marginBottom: '4px' };
+
   return (
-    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" onClick={onClose}>
-      <div className="bg-gray-900 rounded-xl p-6 max-w-md w-full border border-gray-800" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-6">
-          <h3 className="text-2xl font-bold">
-            Agregar Actividad - {date.day} de {monthNames[date.month]}
-          </h3>
-          <button 
-            onClick={onClose}
-            className="text-gray-400 hover:text-white"
-          >
-            <X size={24} />
-          </button>
+    <div
+      style={{
+        position: 'fixed', top: 0, right: 0, bottom: 0,
+        width: '420px', maxWidth: '95vw', zIndex: 50,
+        background: '#0f110f',
+        borderLeft: '1px solid #1c221c',
+        boxShadow: '-4px 0 32px rgba(0,0,0,0.7)',
+        display: 'flex', flexDirection: 'column',
+        animation: 'slideInRight 0.32s cubic-bezier(0.4, 0, 0.2, 1)',
+        fontFamily: 'var(--font-sans)',
+      }}
+    >
+      {/* Header */}
+      <div style={{ padding: '0 16px', height: '40px', borderBottom: '1px solid #1c221c', background: '#0f110f', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <Plus size={13} style={{ color: '#7a917a' }} />
+          <span style={{ fontSize: '13px', fontWeight: 600, letterSpacing: '-0.02em', color: '#e6ede6' }}>Agregar actividad</span>
+        </div>
+        <button onClick={onClose} className="btn-icon" style={{ color: '#7a917a' }}><X size={13} /></button>
+      </div>
+
+      {/* Subheader */}
+      <div style={{ padding: '8px 16px', borderBottom: '1px solid #1c221c', background: '#141714', flexShrink: 0 }}>
+        <p style={{ fontSize: '11px', color: '#7a917a', margin: 0 }}>{date.day} de {monthNames[date.month]}</p>
+      </div>
+
+      {/* Form */}
+      <form onSubmit={handleSubmit} style={{ flex: 1, overflowY: 'auto', padding: '12px', background: '#0b0d0b', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <div>
+          <label style={labelStyle}>Título de la actividad</label>
+          <input type="text" value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} style={inputStyle} placeholder="Ej: Entrenamiento de Fuerza" required
+            onFocus={e => e.target.style.borderColor = '#273027'} onBlur={e => e.target.style.borderColor = '#1c221c'}
+          />
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+          <div>
+            <label style={labelStyle}>Hora</label>
+            <input type="time" value={formData.time} onChange={(e) => setFormData({ ...formData, time: e.target.value })} style={inputStyle} required
+              onFocus={e => e.target.style.borderColor = '#273027'} onBlur={e => e.target.style.borderColor = '#1c221c'}
+            />
+          </div>
+          <div>
+            <label style={labelStyle}>Duración (min)</label>
+            <input type="number" value={formData.duration} onChange={(e) => setFormData({ ...formData, duration: e.target.value })} style={inputStyle} min="1" required
+              onFocus={e => e.target.style.borderColor = '#273027'} onBlur={e => e.target.style.borderColor = '#1c221c'}
+            />
+          </div>
+        </div>
+        <div>
+          <label style={labelStyle}>Tipo de actividad</label>
+          <select value={formData.type} onChange={(e) => setFormData({ ...formData, type: e.target.value })} style={{ ...inputStyle, cursor: 'pointer' }}>
+            {activityTypes.map(type => (<option key={type.id} value={type.value}>{type.emoji} {type.label}</option>))}
+          </select>
+        </div>
+        <div>
+          <label style={labelStyle}>Intensidad</label>
+          <select value={formData.intensity} onChange={(e) => setFormData({ ...formData, intensity: e.target.value })} style={{ ...inputStyle, cursor: 'pointer' }}>
+            <option value="baja">Baja</option>
+            <option value="media">Media</option>
+            <option value="alta">Alta</option>
+          </select>
+        </div>
+        <AthleteSelector value={formData.assignedTo} onChange={(value) => setFormData(prev => ({ ...prev, assignedTo: value || 'Todos' }))} options={athleteOptions} />
+        <div>
+          <label style={labelStyle}>Notas (opcional)</label>
+          <textarea value={formData.notes} onChange={(e) => setFormData({ ...formData, notes: e.target.value })} style={{ ...inputStyle, resize: 'vertical', minHeight: '72px' }} rows="3" placeholder="Notas adicionales..."
+            onFocus={e => e.target.style.borderColor = '#273027'} onBlur={e => e.target.style.borderColor = '#1c221c'}
+          />
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-semibold mb-2 text-gray-300">
-              Título de la Actividad
-            </label>
-            <input
-              type="text"
-              value={formData.title}
-              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500"
-              placeholder="Ej: Entrenamiento de Fuerza"
-              required
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-semibold mb-2 text-gray-300">
-                Hora
-              </label>
-              <input
-                type="time"
-                value={formData.time}
-                onChange={(e) => setFormData({ ...formData, time: e.target.value })}
-                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold mb-2 text-gray-300">
-                Duración (minutos)
-              </label>
-              <input
-                type="number"
-                value={formData.duration}
-                onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
-                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500"
-                min="1"
-                required
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold mb-2 text-gray-300">
-              Tipo de Actividad
-            </label>
-            <select
-              value={formData.type}
-              onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500"
-            >
-              {activityTypes.map(type => (
-                <option key={type.id} value={type.value}>
-                  {type.emoji} {type.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold mb-2 text-gray-300">
-              Intensidad
-            </label>
-            <select
-              value={formData.intensity}
-              onChange={(e) => setFormData({ ...formData, intensity: e.target.value })}
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500"
-            >
-              <option value="baja">Baja</option>
-              <option value="media">Media</option>
-              <option value="alta">Alta</option>
-            </select>
-          </div>
-
-          <AthleteSelector
-            value={formData.assignedTo}
-            onChange={(value) => setFormData(prev => ({ ...prev, assignedTo: value || 'Todos' }))}
-            options={athleteOptions}
-          />
-
-          <div>
-            <label className="block text-sm font-semibold mb-2 text-gray-300">
-              Notas (opcional)
-            </label>
-            <textarea
-              value={formData.notes}
-              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500"
-              rows="3"
-              placeholder="Notas adicionales sobre la actividad..."
-            />
-          </div>
-
-          <div className="flex gap-3 pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg transition-colors"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              className="flex-1 bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition-colors"
-            >
-              Guardar Actividad
-            </button>
-          </div>
-        </form>
-      </div>
+        {/* Footer dentro del form para que submit funcione */}
+        <div style={{ display: 'flex', gap: '6px', paddingTop: '4px', marginTop: 'auto' }}>
+          <button type="button" onClick={onClose}
+            style={{ flex: 1, padding: '7px', background: '#141714', border: '1px solid #1c221c', borderRadius: '4px', color: '#7a917a', fontSize: '12px', fontWeight: 500, cursor: 'pointer', fontFamily: 'var(--font-sans)', transition: 'border-color 150ms' }}
+            onMouseEnter={e => e.currentTarget.style.borderColor = '#273027'}
+            onMouseLeave={e => e.currentTarget.style.borderColor = '#1c221c'}
+          >Cancelar</button>
+          <button type="submit"
+            style={{ flex: 1, padding: '7px', background: '#5CF281', border: '1px solid #5CF281', borderRadius: '4px', color: '#0b0d0b', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'var(--font-sans)', transition: 'background 150ms' }}
+            onMouseEnter={e => { e.currentTarget.style.background = '#7AF59A'; e.currentTarget.style.borderColor = '#7AF59A'; }}
+            onMouseLeave={e => { e.currentTarget.style.background = '#5CF281'; e.currentTarget.style.borderColor = '#5CF281'; }}
+          >Guardar actividad</button>
+        </div>
+      </form>
     </div>
   );
 };
@@ -1352,147 +1355,97 @@ const EditEventModal = ({ event, dateKey, onSave, onClose, activityTypes, athlet
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!formData.title.trim()) {
-      alert('Por favor ingresa un título para la actividad');
-      return;
-    }
-    if (!formData.assignedTo.trim()) {
-      alert('Define a quién se asigna la actividad.');
-      return;
-    }
-    onSave({
-      ...formData,
-      duration: `${formData.duration} min`,
-    });
+    if (!formData.title.trim()) { alert('Por favor ingresa un título para la actividad'); return; }
+    if (!formData.assignedTo.trim()) { alert('Define a quién se asigna la actividad.'); return; }
+    onSave({ ...formData, duration: `${formData.duration} min` });
   };
 
+  const inputStyle = { width: '100%', background: '#0b0d0b', border: '1px solid #1c221c', borderRadius: '4px', padding: '6px 10px', color: '#e6ede6', fontSize: '12px', outline: 'none', fontFamily: 'var(--font-sans)', boxSizing: 'border-box' };
+  const labelStyle = { display: 'block', fontSize: '11px', fontWeight: 500, color: '#7a917a', marginBottom: '4px' };
+
   return (
-    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" onClick={onClose}>
-      <div className="bg-gray-900 rounded-xl p-6 max-w-md w-full border border-gray-800" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-6">
-          <h3 className="text-2xl font-bold">
-            Editar Actividad
-          </h3>
-          <button 
-            onClick={onClose}
-            className="text-gray-400 hover:text-white"
-          >
-            <X size={24} />
-          </button>
+    <div
+      style={{
+        position: 'fixed', top: 0, right: 0, bottom: 0,
+        width: '420px', maxWidth: '95vw', zIndex: 50,
+        background: '#0f110f',
+        borderLeft: '1px solid #1c221c',
+        boxShadow: '-4px 0 32px rgba(0,0,0,0.7)',
+        display: 'flex', flexDirection: 'column',
+        animation: 'slideInRight 0.32s cubic-bezier(0.4, 0, 0.2, 1)',
+        fontFamily: 'var(--font-sans)',
+      }}
+    >
+      {/* Header */}
+      <div style={{ padding: '0 16px', height: '40px', borderBottom: '1px solid #1c221c', background: '#0f110f', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <Edit2 size={13} style={{ color: '#7a917a' }} />
+          <span style={{ fontSize: '13px', fontWeight: 600, letterSpacing: '-0.02em', color: '#e6ede6' }}>Editar actividad</span>
         </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-semibold mb-2 text-gray-300">
-              Título de la Actividad
-            </label>
-            <input
-              type="text"
-              value={formData.title}
-              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500"
-              placeholder="Ej: Entrenamiento de Fuerza"
-              required
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-semibold mb-2 text-gray-300">
-                Hora
-              </label>
-              <input
-                type="time"
-                value={formData.time}
-                onChange={(e) => setFormData({ ...formData, time: e.target.value })}
-                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold mb-2 text-gray-300">
-                Duración (minutos)
-              </label>
-              <input
-                type="number"
-                value={formData.duration}
-                onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
-                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500"
-                min="1"
-                required
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold mb-2 text-gray-300">
-              Tipo de Actividad
-            </label>
-            <select
-              value={formData.type}
-              onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500"
-            >
-              {activityTypes.map(type => (
-                <option key={type.id} value={type.value}>
-                  {type.emoji} {type.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold mb-2 text-gray-300">
-              Intensidad
-            </label>
-            <select
-              value={formData.intensity}
-              onChange={(e) => setFormData({ ...formData, intensity: e.target.value })}
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500"
-            >
-              <option value="baja">Baja</option>
-              <option value="media">Media</option>
-              <option value="alta">Alta</option>
-            </select>
-          </div>
-
-          <AthleteSelector
-            value={formData.assignedTo}
-            onChange={(value) => setFormData(prev => ({ ...prev, assignedTo: value || 'Todos' }))}
-            options={athleteOptions}
-          />
-
-          <div>
-            <label className="block text-sm font-semibold mb-2 text-gray-300">
-              Notas (opcional)
-            </label>
-            <textarea
-              value={formData.notes}
-              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500"
-              rows="3"
-              placeholder="Notas adicionales sobre la actividad..."
-            />
-          </div>
-
-          <div className="flex gap-3 pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg transition-colors"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              className="flex-1 bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition-colors"
-            >
-              Guardar Cambios
-            </button>
-          </div>
-        </form>
+        <button onClick={onClose} className="btn-icon" style={{ color: '#7a917a' }}><X size={13} /></button>
       </div>
+
+      {/* Subheader */}
+      <div style={{ padding: '8px 16px', borderBottom: '1px solid #1c221c', background: '#141714', flexShrink: 0 }}>
+        <p style={{ fontSize: '11px', color: '#7a917a', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{event.title}</p>
+      </div>
+
+      {/* Form */}
+      <form onSubmit={handleSubmit} style={{ flex: 1, overflowY: 'auto', padding: '12px', background: '#0b0d0b', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <div>
+          <label style={labelStyle}>Título de la actividad</label>
+          <input type="text" value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} style={inputStyle} placeholder="Ej: Entrenamiento de Fuerza" required
+            onFocus={e => e.target.style.borderColor = '#273027'} onBlur={e => e.target.style.borderColor = '#1c221c'}
+          />
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+          <div>
+            <label style={labelStyle}>Hora</label>
+            <input type="time" value={formData.time} onChange={(e) => setFormData({ ...formData, time: e.target.value })} style={inputStyle} required
+              onFocus={e => e.target.style.borderColor = '#273027'} onBlur={e => e.target.style.borderColor = '#1c221c'}
+            />
+          </div>
+          <div>
+            <label style={labelStyle}>Duración (min)</label>
+            <input type="number" value={formData.duration} onChange={(e) => setFormData({ ...formData, duration: e.target.value })} style={inputStyle} min="1" required
+              onFocus={e => e.target.style.borderColor = '#273027'} onBlur={e => e.target.style.borderColor = '#1c221c'}
+            />
+          </div>
+        </div>
+        <div>
+          <label style={labelStyle}>Tipo de actividad</label>
+          <select value={formData.type} onChange={(e) => setFormData({ ...formData, type: e.target.value })} style={{ ...inputStyle, cursor: 'pointer' }}>
+            {activityTypes.map(type => (<option key={type.id} value={type.value}>{type.emoji} {type.label}</option>))}
+          </select>
+        </div>
+        <div>
+          <label style={labelStyle}>Intensidad</label>
+          <select value={formData.intensity} onChange={(e) => setFormData({ ...formData, intensity: e.target.value })} style={{ ...inputStyle, cursor: 'pointer' }}>
+            <option value="baja">Baja</option>
+            <option value="media">Media</option>
+            <option value="alta">Alta</option>
+          </select>
+        </div>
+        <AthleteSelector value={formData.assignedTo} onChange={(value) => setFormData(prev => ({ ...prev, assignedTo: value || 'Todos' }))} options={athleteOptions} />
+        <div>
+          <label style={labelStyle}>Notas (opcional)</label>
+          <textarea value={formData.notes} onChange={(e) => setFormData({ ...formData, notes: e.target.value })} style={{ ...inputStyle, resize: 'vertical', minHeight: '72px' }} rows="3" placeholder="Notas adicionales..."
+            onFocus={e => e.target.style.borderColor = '#273027'} onBlur={e => e.target.style.borderColor = '#1c221c'}
+          />
+        </div>
+        <div style={{ display: 'flex', gap: '6px', paddingTop: '4px', marginTop: 'auto' }}>
+          <button type="button" onClick={onClose}
+            style={{ flex: 1, padding: '7px', background: '#141714', border: '1px solid #1c221c', borderRadius: '4px', color: '#7a917a', fontSize: '12px', fontWeight: 500, cursor: 'pointer', fontFamily: 'var(--font-sans)', transition: 'border-color 150ms' }}
+            onMouseEnter={e => e.currentTarget.style.borderColor = '#273027'}
+            onMouseLeave={e => e.currentTarget.style.borderColor = '#1c221c'}
+          >Cancelar</button>
+          <button type="submit"
+            style={{ flex: 1, padding: '7px', background: '#5CF281', border: '1px solid #5CF281', borderRadius: '4px', color: '#0b0d0b', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'var(--font-sans)', transition: 'background 150ms' }}
+            onMouseEnter={e => { e.currentTarget.style.background = '#7AF59A'; e.currentTarget.style.borderColor = '#7AF59A'; }}
+            onMouseLeave={e => { e.currentTarget.style.background = '#5CF281'; e.currentTarget.style.borderColor = '#5CF281'; }}
+          >Guardar cambios</button>
+        </div>
+      </form>
     </div>
   );
 };

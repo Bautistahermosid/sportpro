@@ -147,6 +147,10 @@ export const AuthProvider = ({ children }) => {
     return hasRole('deportista');
   };
 
+  const isAdmin = () => {
+    return hasRole('admin');
+  };
+
   // Verificar si el usuario tiene acceso a un equipo específico
   const hasAccessToTeam = (teamId) => {
     if (!user || !user.teams) return false;
@@ -175,6 +179,7 @@ export const AuthProvider = ({ children }) => {
     hasRole,
     isCT,
     isDeportista,
+    isAdmin,
     hasAccessToTeam,
     hasAccessToLocation,
     getTeamsByLocation,

@@ -5,15 +5,12 @@ import { useAuth } from '../contexts/AuthContext';
 import { useCalendarEvents } from '../contexts/CalendarEventsContext';
 import CalendarView from './CalendarView';
 import TrainingSection from './entrenamiento';
-import Biometria from './Biometria';
 import Objetivos from './Objetivos';
-import Social from './Social';
 import HistorialMedico from './HistorialMedico';
-import VideoAnalisis from './VideoAnalisis';
 import Configuracion from './Configuracion';
-import { getStandings, getFixtures, getPastFixtures, findLeagueByName, findTeamByName, searchLeaguesByCountry, getTeamsByLeague } from '../services/apiFootball';
 import GestionClubes from './GestionClubes';
 import MapaPases from './MapaPases';
+import dashboardService from '../services/dashboardService';
 const MONTH_MAP = {
   ene: 0,
   feb: 1,
@@ -145,12 +142,26 @@ const chartTypes = [
   { value: 'radar', label: 'Radar', icon: '🎯' },
 ];
 
+const ATHLETES_LIST = [
+  { id: 1, name: 'Juan Pérez', position: 'Delantero', number: 9 },
+  { id: 2, name: 'Carlos Rodríguez', position: 'Mediocampista', number: 8 },
+  { id: 3, name: 'Miguel García', position: 'Defensor', number: 4 },
+  { id: 4, name: 'Luis Martínez', position: 'Portero', number: 1 },
+  { id: 5, name: 'Andrés López', position: 'Delantero', number: 7 },
+];
+
 const SportsDashboard = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState('dashboard');
   const { user, selectedTeam, selectTeam, logout, isCT, isDeportista, hasAccessToLocation } = useAuth();
   const { calendarEvents, addEvent } = useCalendarEvents();
   const [teamSelectorOpen, setTeamSelectorOpen] = useState(false);
+  
+  const [addGoalTrigger, setAddGoalTrigger] = useState(0);
+  const [createClubTrigger, setCreateClubTrigger] = useState(0);
+  const [addInjuryTrigger, setAddInjuryTrigger] = useState(0);
+  const [medicalWidgetConfigTrigger, setMedicalWidgetConfigTrigger] = useState(0);
+  const [selectedAthlete, setSelectedAthlete] = useState('all');
   
   // Estados para gestión de widgets
   const [showWidgetConfig, setShowWidgetConfig] = useState(false);
@@ -187,10 +198,7 @@ const SportsDashboard = () => {
     color: '#3b82f6'
   });
   
-  // Estados para datos de la API
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-  const [useAPIData, setUseAPIData] = useState(false); // Controla si se usan datos de API o manuales
+  // Estados para datos de la API // Controla si se usan datos de API o manuales
   const [teamInfo, setTeamInfo] = useState(null);
   const [standings, setStandings] = useState([]);
   const [upcomingMatches, setUpcomingMatches] = useState([]);
@@ -369,15 +377,38 @@ const SportsDashboard = () => {
     ]
   };
 
-  // Inicializar con datos manuales
-  useEffect(() => {
-    if (!useAPIData && !teamInfo) {
+  const loadDashboardData = async (teamId) => {
+    try {
+      const [stats, perf, upcoming, recent] = await Promise.all([
+        dashboardService.getTeamStats(teamId),
+        dashboardService.getPerformanceData(teamId),
+        dashboardService.getUpcomingMatches(teamId),
+        dashboardService.getRecentMatches(teamId),
+      ]);
+      setTeamInfo(stats);
+      setPerformanceData(perf);
+      setUpcomingMatches(upcoming);
+      setRecentMatches(recent);
+    } catch (error) {
+      console.error('Error al cargar datos reales del dashboard, usando simulados:', error);
       setTeamInfo(defaultManualData.teamInfo);
       setPerformanceData(defaultManualData.performanceData);
       setUpcomingMatches(defaultManualData.upcomingMatches);
       setRecentMatches(defaultManualData.recentMatches);
     }
-  }, []);
+  };
+
+  // Cargar datos reales cuando cambia la categoría seleccionada
+  useEffect(() => {
+    if (selectedTeam?.id) {
+      loadDashboardData(selectedTeam.id);
+    } else {
+      setTeamInfo(defaultManualData.teamInfo);
+      setPerformanceData(defaultManualData.performanceData);
+      setUpcomingMatches(defaultManualData.upcomingMatches);
+      setRecentMatches(defaultManualData.recentMatches);
+    }
+  }, [selectedTeam]);
 
   // Debug: Log widgets cuando cambien
   useEffect(() => {
@@ -385,137 +416,7 @@ const SportsDashboard = () => {
     console.log('Widgets visibles:', getVisibleWidgets());
   }, [widgets]);
 
-  // Cargar datos de la API (solo cuando useAPIData es true)
-  const loadDataFromAPI = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      setUseAPIData(true);
-
-      // Usar IDs específicos de Primera Nacional (129) y Morón (6979)
-      const currentLeagueId = LEAGUE_ID;
-      const currentTeamId = TEAM_ID;
-      
-      console.log(`Cargando datos de ${TEAM_NAME} en Primera Nacional (Liga ID: ${currentLeagueId}, Equipo ID: ${currentTeamId})`);
-
-      // Obtener tabla de posiciones
-      const standingsResponse = await getStandings(currentLeagueId, SEASON);
-        if (standingsResponse.response && standingsResponse.response.length > 0) {
-          const leagueStandings = standingsResponse.response[0].league.standings[0];
-          setStandings(leagueStandings);
-          
-          // Buscar el equipo en la tabla
-          const teamStanding = leagueStandings.find(team => team.team.id === currentTeamId);
-          if (teamStanding) {
-            setTeamInfo({
-              name: teamStanding.team.name,
-              season: `${SEASON}-${SEASON + 1}`,
-              league: 'Primera Nacional',
-              position: teamStanding.rank,
-              points: teamStanding.points,
-              matchesPlayed: teamStanding.all.played,
-              wins: teamStanding.all.win,
-              draws: teamStanding.all.draw,
-              losses: teamStanding.all.lose,
-              goalsFor: teamStanding.all.goals.for,
-              goalsAgainst: teamStanding.all.goals.against,
-              goalDifference: teamStanding.goalsDiff
-            });
-          }
-        }
-
-        // Paso 4: Obtener próximos partidos
-        const fixturesResponse = await getFixtures(currentLeagueId, SEASON, 10);
-        if (fixturesResponse.response) {
-          const matches = fixturesResponse.response
-            .filter(fixture => fixture.teams.home.id === currentTeamId || fixture.teams.away.id === currentTeamId)
-            .slice(0, 5)
-            .map(fixture => {
-              const isHome = fixture.teams.home.id === currentTeamId;
-              const opponent = isHome ? fixture.teams.away : fixture.teams.home;
-              const date = new Date(fixture.fixture.date);
-              
-              return {
-                id: fixture.fixture.id,
-                type: 'Liga',
-                opponent: opponent.name,
-                date: date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }),
-                time: date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
-                venue: isHome ? fixture.fixture.venue.name : 'Visitante',
-                importance: 'Media'
-              };
-            });
-          setUpcomingMatches(matches);
-        }
-
-        // Paso 5: Obtener partidos recientes
-        const pastFixturesResponse = await getPastFixtures(currentLeagueId, SEASON, 10);
-        if (pastFixturesResponse.response) {
-          const matches = pastFixturesResponse.response
-            .filter(fixture => fixture.teams.home.id === currentTeamId || fixture.teams.away.id === currentTeamId)
-            .slice(0, 5)
-            .map(fixture => {
-              const isHome = fixture.teams.home.id === currentTeamId;
-              const opponent = isHome ? fixture.teams.away : fixture.teams.home;
-              const homeScore = fixture.goals.home;
-              const awayScore = fixture.goals.away;
-              const result = isHome ? `${homeScore}-${awayScore}` : `${awayScore}-${homeScore}`;
-              const date = new Date(fixture.fixture.date);
-              const daysAgo = Math.floor((Date.now() - date.getTime()) / (1000 * 60 * 60 * 24));
-              
-              return {
-                opponent: opponent.name,
-                result: result,
-                date: daysAgo === 0 ? 'Hoy' : daysAgo === 1 ? 'Hace 1 día' : `Hace ${daysAgo} días`,
-                possession: 'N/A',
-                shots: fixture.statistics?.[0]?.statistics?.find(s => s.type === 'Shots on Goal')?.value || 'N/A'
-              };
-            });
-          setRecentMatches(matches);
-          
-          // Generar datos de rendimiento basados en partidos recientes
-          const performance = matches.slice().reverse().map((match, idx) => ({
-            date: new Date(pastFixturesResponse.response
-              .filter(f => f.teams.home.id === currentTeamId || f.teams.away.id === currentTeamId)[idx]?.fixture.date)
-              .toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }),
-            posesion: Math.floor(Math.random() * 20) + 50,
-            tiros: typeof match.shots === 'number' ? match.shots : Math.floor(Math.random() * 10) + 8,
-            goles: parseInt(match.result.split('-')[0])
-          }));
-          setPerformanceData(performance);
-        }
-
-      } catch (err) {
-        console.error('Error al cargar datos:', err);
-        const errorMessage = err.message || 'Error desconocido';
-        if (errorMessage.includes('403')) {
-          setError('Error 403: La API key puede ser inválida o no tener los permisos necesarios. Verifica tu suscripción en RapidAPI.');
-        } else if (errorMessage.includes('429')) {
-          setError('Error 429: Demasiadas solicitudes. Por favor espera unos minutos antes de intentar nuevamente.');
-        } else {
-          setError(`Error al cargar datos: ${errorMessage}`);
-        }
-        // Datos por defecto en caso de error
-        setTeamInfo({
-          name: isCT() ? `${TEAM_NAME}` : `${user?.username || 'Deportista'}`,
-          season: `${SEASON}-${SEASON + 1}`,
-          league: 'Primera Nacional',
-          position: 0,
-          points: 0,
-          matchesPlayed: 0,
-          wins: 0,
-          draws: 0,
-          losses: 0,
-          goalsFor: 0,
-          goalsAgainst: 0,
-          goalDifference: 0
-        });
-      } finally {
-        setLoading(false);
-      }
-    };
-
-  // Funciones para el campo de juego
+    // Funciones para el campo de juego
   const applyFormation = (formation) => {
     const formationPositions = formations[selectedSport]?.[formation] || [];
     const availablePlayers = players.filter(p => p.status === 'available');
@@ -1118,269 +1019,242 @@ const SportsDashboard = () => {
   const NavItem = ({ icon: Icon, label, active, onClick }) => (
     <button
       onClick={onClick}
-      className={`flex items-center gap-3 w-full px-4 py-3 rounded-lg transition-all ${
-        active ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-gray-800'
-      }`}
+      className={`linear-nav-item tooltip-rail${active ? ' active' : ''}`}
+      data-tooltip={label}
+      title={label}
     >
-      <Icon size={20} />
-      <span className="font-medium">{label}</span>
+      <Icon size={14} className="nav-icon" />
+      <span className="nav-label">{label}</span>
     </button>
   );
 
   return (
-    <div className="flex h-screen bg-gray-950 text-gray-100">
-      {/* Sidebar */}
-      <aside className={`${sidebarOpen ? 'w-64' : 'w-0'} bg-gray-900 transition-all duration-300 overflow-hidden border-r border-gray-800`}>
-        <div className="p-6">
-          <div className="flex items-center gap-2 mb-8">
-            <Activity className="text-blue-500" size={32} />
-            <h1 className="text-xl font-bold">SportsPro</h1>
+    <div style={{ display: 'flex', height: '100vh', background: 'var(--bg-base)', color: 'var(--text-primary)', overflow: 'hidden' }}>
+
+      {/* ── Sidebar Rail ────────────────────────────────── */}
+      <aside className={`linear-sidebar ${sidebarOpen ? 'expanded' : 'rail'}`}>
+        {/* Logo + Toggle */}
+        <div style={{ padding: '10px 8px 6px', display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid var(--border)', marginBottom: '4px', flexShrink: 0 }}>
+          <button
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            className="btn-icon"
+            title={sidebarOpen ? 'Colapsar' : 'Expandir'}
+            style={{ flexShrink: 0 }}
+          >
+            <Activity size={14} style={{ color: 'var(--accent)' }} />
+          </button>
+          <span className="nav-label" style={{ fontWeight: 600, fontSize: '13px', letterSpacing: '-0.02em', color: 'var(--text-primary)', userSelect: 'none', fontFamily: 'var(--font-serif)' }}>SportsPro</span>
+        </div>
+
+        {/* Nav */}
+        <nav style={{ flex: 1, padding: '4px 6px', display: 'flex', flexDirection: 'column', gap: '1px', overflowY: 'auto', overflowX: 'hidden' }}>
+          <NavItem icon={TrendingUp} label="Dashboard"      active={activeTab === 'dashboard'} onClick={() => setActiveTab('dashboard')} />
+          <NavItem icon={Calendar}   label="Calendario"     active={activeTab === 'calendar'}  onClick={() => setActiveTab('calendar')} />
+          <NavItem icon={Activity}   label="Entrenamientos" active={activeTab === 'training'}  onClick={() => setActiveTab('training')} />
+          <NavItem icon={Target}     label="Objetivos"      active={activeTab === 'goals'}     onClick={() => setActiveTab('goals')} />
+
+          {(isCT() || isAdmin()) && (
+            <>
+              <div style={{ margin: '4px 2px', borderTop: '1px solid var(--border)' }} />
+              <NavItem icon={Clipboard}  label="Alineación"     active={activeTab === 'lineup'}   onClick={() => setActiveTab('lineup')} />
+              <NavItem icon={Building2}  label="Organización"         active={activeTab === 'clubes'}   onClick={() => setActiveTab('clubes')} />
+              <NavItem icon={MapPin}     label="Mapa de Pases" active={activeTab === 'pasemap'}  onClick={() => setActiveTab('pasemap')} />
+            </>
+          )}
+
+          <div style={{ margin: '4px 2px', borderTop: '1px solid var(--border)' }} />
+          <NavItem icon={Stethoscope} label="Historial Médico" active={activeTab === 'medical'}  onClick={() => setActiveTab('medical')} />
+          <NavItem icon={Settings}    label="Configuración"    active={activeTab === 'settings'} onClick={() => setActiveTab('settings')} />
+        </nav>
+
+        {/* User bottom */}
+        <div style={{ padding: '6px 8px', borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+          <div style={{ width: '22px', height: '22px', background: 'linear-gradient(135deg,#5CF281,#22c55e)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <User size={11} style={{ color: '#0b0d0b' }} />
           </div>
-          
-          <nav className="space-y-2">
-            <NavItem icon={TrendingUp} label="Dashboard" active={activeTab === 'dashboard'} onClick={() => setActiveTab('dashboard')} />
-            <NavItem icon={Calendar} label="Calendario" active={activeTab === 'calendar'} onClick={() => setActiveTab('calendar')} />
-            <NavItem icon={Activity} label="Entrenamientos" active={activeTab === 'training'} onClick={() => setActiveTab('training')} />
-            <NavItem icon={Heart} label="Biometría" active={activeTab === 'bio'} onClick={() => setActiveTab('bio')} />
-            <NavItem icon={Target} label="Objetivos" active={activeTab === 'goals'} onClick={() => setActiveTab('goals')} />
-            {isCT() && (
-              <>
-                <NavItem icon={Users} label="Social" active={activeTab === 'social'} onClick={() => setActiveTab('social')} />
-                <NavItem icon={Clipboard} label="Alineación" active={activeTab === 'lineup'} onClick={() => setActiveTab('lineup')} />
-                <NavItem icon={Video} label="Video Análisis" active={activeTab === 'video'} onClick={() => setActiveTab('video')} />
-                <NavItem icon={Building2} label="Clubes" active={activeTab === 'clubes'} onClick={() => setActiveTab('clubes')} />
-                <NavItem icon={MapPin} label="Mapa de Pases" active={activeTab === 'pasemap'} onClick={() => setActiveTab('pasemap')} />
-              </>
-            )}
-            <NavItem icon={Stethoscope} label="Historial Médico" active={activeTab === 'medical'} onClick={() => setActiveTab('medical')} />
-            <NavItem icon={Settings} label="Configuración" active={activeTab === 'settings'} onClick={() => setActiveTab('settings')} />
-          </nav>
+          <div className="nav-label" style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: '11px', fontWeight: 500, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.username}</div>
+            <div style={{ fontSize: '10px', color: 'var(--text-faint)' }}>{isCT() ? 'Entrenador' : 'Deportista'}</div>
+          </div>
+          <button onClick={logout} className="btn-icon nav-label" title="Cerrar sesión" style={{ flexShrink: 0 }}>
+            <LogOut size={12} />
+          </button>
         </div>
       </aside>
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      {/* ── Main Content ────────────────────────────────── */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: 0, marginRight: showWidgetConfig ? '420px' : '0', transition: 'margin-right 0.32s cubic-bezier(0.4, 0, 0.2, 1)' }}>
+
         {/* Header */}
-        <header className="bg-gray-900 border-b border-gray-800 px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <button onClick={() => setSidebarOpen(!sidebarOpen)} className="text-gray-400 hover:text-white">
-                {sidebarOpen ? <X size={24} /> : <Menu size={24} />}
-              </button>
-              <div className="flex items-center gap-4">
-                <div>
-                  <h2 className="text-2xl font-bold">{currentTeamInfo.name}</h2>
-                  <p className="text-sm text-gray-400">{currentTeamInfo.season} • {currentTeamInfo.league} • Posición #{currentTeamInfo.position}</p>
-                </div>
-                {/* Selector de Equipos - Solo para CTs con múltiples equipos */}
-                {isCT() && user?.teams && user.teams.length > 1 && (
-                  <div className="relative team-selector-container">
-                    <button
-                      onClick={() => setTeamSelectorOpen(!teamSelectorOpen)}
-                      className="flex items-center gap-2 px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg border border-gray-700 transition-colors"
-                    >
-                      <Users size={18} />
-                      <span className="text-sm font-medium">{selectedTeam?.name || 'Seleccionar equipo'}</span>
-                      <ChevronDown size={16} className={teamSelectorOpen ? 'transform rotate-180' : ''} />
-                    </button>
-                    {teamSelectorOpen && (
-                      <div className="absolute top-full left-0 mt-2 w-64 bg-gray-900 border border-gray-800 rounded-lg shadow-xl z-50">
-                        <div className="p-2">
-                          <div className="text-xs text-gray-400 px-3 py-2 mb-1">Seleccionar equipo</div>
-                          {user.teams.map((team) => (
-                            <button
-                              key={team.id}
-                              onClick={() => {
-                                selectTeam(team);
-                                setTeamSelectorOpen(false);
-                              }}
-                              className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
-                                selectedTeam?.id === team.id
-                                  ? 'bg-blue-600 text-white'
-                                  : 'text-gray-300 hover:bg-gray-800'
-                              }`}
-                            >
-                              <div className="font-medium">{team.name}</div>
-                              {team.location && (
-                                <div className="text-xs opacity-75">{team.location}</div>
-                              )}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
+        <header className="linear-header">
+          {/* Left: team info */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
+                <span style={{ fontSize: '13px', fontWeight: 600, letterSpacing: '-0.02em', color: 'var(--text-primary)', whiteSpace: 'nowrap', fontFamily: 'var(--font-sans)' }}>{currentTeamInfo.name}</span>
               </div>
             </div>
-            <div className="flex items-center gap-4">
-              {/* Botón para cargar datos de la API */}
-              <button
-                onClick={loadDataFromAPI}
-                disabled={loading}
-                className={`px-4 py-2 rounded-lg flex items-center gap-2 transition-colors ${
-                  useAPIData 
-                    ? 'bg-green-600 hover:bg-green-700 text-white' 
-                    : 'bg-blue-600 hover:bg-blue-700 text-white'
-                } ${loading ? 'opacity-50 cursor-not-allowed' : ''}`}
-                title={useAPIData ? 'Datos cargados de la API' : 'Cargar datos de la API'}
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="animate-spin" size={20} />
-                    Cargando...
-                  </>
-                ) : useAPIData ? (
-                  <>
-                    <Wifi size={20} />
-                    Conectado
-                  </>
-                ) : (
-                  <>
-                    <WifiOff size={20} />
-                    Conectar API
-                  </>
-                )}
-              </button>
-              {/* Botón para configurar widgets del dashboard */}
-              {activeTab === 'dashboard' && (
-                <button
-                  onClick={() => setShowWidgetConfig(true)}
-                  className="px-4 py-2 rounded-lg flex items-center gap-2 transition-colors bg-purple-600 hover:bg-purple-700 text-white"
-                  title="Personalizar Dashboard"
-                >
-                  <Layout size={20} />
-                  Widgets
-                </button>
-              )}
-              {isCT() && (
-                <button
-                  type="button"
-                  onClick={handleOpenNewMatchModal}
-                  className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg flex items-center gap-2 transition-colors"
-                >
-                  <Plus size={20} />
-                  Nuevo Partido
-                </button>
-              )}
-              <div className="relative" ref={notificationsRef}>
-                <button
-                  type="button"
-                  onClick={handleToggleNotifications}
-                  className={`relative p-2 rounded-lg transition-colors ${notificationsOpen ? 'text-white bg-gray-800' : 'text-gray-400 hover:text-white hover:bg-gray-800'}`}
-                  aria-label="Abrir notificaciones"
-                >
-                  <Bell size={24} />
-                  {unreadCount > 0 && (
-                    <span className="absolute top-1 right-1 min-w-[18px] h-[18px] px-[5px] bg-red-500 text-white text-[11px] font-semibold rounded-full flex items-center justify-center">
-                      {unreadCount}
-                    </span>
-                  )}
-                </button>
 
-                {notificationsOpen && (
-                  <div className="absolute right-0 mt-3 w-80 bg-gray-900 border border-gray-800 rounded-xl shadow-2xl z-50">
-                    <div className="flex items-center justify-between px-4 py-3 border-b border-gray-800">
-                      <div>
-                        <p className="text-sm font-semibold text-white">Notificaciones</p>
-                        <p className="text-xs text-gray-400">
-                          {notifications.length === 0
-                            ? 'Sin novedades'
-                            : unreadCount === 0
-                              ? 'Estás al día'
-                              : `${unreadCount} pendientes`}
-                        </p>
-                      </div>
-                      {unreadCount > 0 && (
-                        <button
-                          type="button"
-                          onClick={markAllNotificationsAsRead}
-                          className="text-xs text-blue-400 hover:text-blue-300 font-medium"
+            {/* Team Selector */}
+            {isCT() && user?.teams && user.teams.length > 1 && (
+              <div className="relative team-selector-container" style={{ marginLeft: '4px' }}>
+                <button
+                  onClick={() => setTeamSelectorOpen(!teamSelectorOpen)}
+                  className="btn-ghost"
+                  style={{ gap: '4px', padding: '3px 8px' }}
+                >
+                  <Users size={11} />
+                  <span style={{ fontSize: '11px' }}>{selectedTeam?.name || 'Equipo'}</span>
+                  <ChevronDown size={10} style={{ transform: teamSelectorOpen ? 'rotate(180deg)' : 'none', transition: 'transform 150ms' }} />
+                </button>
+                {teamSelectorOpen && (
+                  <div className="animate-scaleIn" style={{ position: 'absolute', top: 'calc(100% + 4px)', left: 0, width: '180px', background: 'var(--bg-overlay)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', boxShadow: '0 8px 24px rgba(0,0,0,0.4)', zIndex: 50 }}>
+                    <div style={{ padding: '4px' }}>
+                      <div style={{ fontSize: '10px', color: 'var(--text-faint)', padding: '4px 8px 2px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Equipos</div>
+                      {user.teams.map((team) => (
+                        <button key={team.id} onClick={() => { selectTeam(team); setTeamSelectorOpen(false); }}
+                          style={{ width: '100%', textAlign: 'left', padding: '5px 8px', borderRadius: 'var(--radius)', fontSize: '12px', background: selectedTeam?.id === team.id ? 'var(--accent-muted)' : 'transparent', color: selectedTeam?.id === team.id ? 'var(--accent)' : 'var(--text-muted)', border: 'none', cursor: 'pointer' }}
                         >
-                          Marcar todas
+                          {team.name}
+                          {team.location && <div style={{ fontSize: '10px', opacity: 0.6 }}>{team.location}</div>}
                         </button>
-                      )}
-                    </div>
-                    <div className="max-h-80 overflow-y-auto">
-                      {notifications.length === 0 ? (
-                        <div className="px-4 py-10 text-center text-sm text-gray-400">
-                          No tienes notificaciones por ahora.
-                        </div>
-                      ) : (
-                        notifications.map(notification => (
-                          <button
-                            key={notification.id}
-                            type="button"
-                            onClick={() => handleNotificationClick(notification.id)}
-                            className={`w-full text-left px-4 py-3 flex gap-3 transition-colors ${
-                              notification.read ? 'bg-gray-900 hover:bg-gray-800 text-gray-300' : 'bg-gray-900 hover:bg-gray-800 text-white'
-                            }`}
-                          >
-                            <span
-                              className={`mt-1 h-2 w-2 rounded-full ${
-                                notification.read
-                                  ? 'bg-gray-600'
-                                  : notification.type === 'match'
-                                    ? 'bg-blue-500'
-                                    : notification.type === 'settings'
-                                      ? 'bg-purple-500'
-                                      : 'bg-green-500'
-                              }`}
-                            />
-                            <div className="flex-1">
-                              <p className="text-sm font-semibold leading-tight">{notification.title}</p>
-                              <p className="text-xs text-gray-400 leading-snug mt-1">{notification.message}</p>
-                              <p className="text-[11px] text-gray-500 mt-2">{formatRelativeTimeFromISO(notification.timestamp)}</p>
-                            </div>
-                          </button>
-                        ))
-                      )}
+                      ))}
                     </div>
                   </div>
                 )}
               </div>
-              <div className="flex items-center gap-3">
-                <div className="text-right">
-                  <p className="text-sm font-medium text-white">{user?.username}</p>
-                  <p className="text-xs text-gray-400">{isCT() ? 'Entrenador' : 'Deportista'}</p>
-                </div>
-                <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
-                  <User size={20} className="text-white" />
-                </div>
-                <button 
-                  onClick={logout}
-                  className="p-2 text-gray-400 hover:text-white transition-colors"
-                  title="Cerrar Sesión"
+            )}
+          </div>
+
+          {/* Right: actions */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+
+            {activeTab === 'training' && (
+              <button
+                onClick={handleCreateTraining}
+                className="linear-button-primary"
+                style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '4px 10px', fontSize: '11px', height: '28px', borderRadius: 'var(--radius)' }}
+              >
+                <Plus size={12} />
+                Nuevo Entrenamiento
+              </button>
+            )}
+
+            {activeTab === 'goals' && (
+              <button
+                onClick={() => setAddGoalTrigger(prev => prev + 1)}
+                className="linear-button-primary"
+                style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '4px 10px', fontSize: '11px', height: '28px', borderRadius: 'var(--radius)' }}
+              >
+                <Plus size={12} />
+                Nuevo Objetivo
+              </button>
+            )}
+
+            {activeTab === 'clubes' && (user?.role !== 'ct' || user?.username === 'admin') && (
+              <button
+                onClick={() => setCreateClubTrigger(prev => prev + 1)}
+                className="linear-button-primary"
+                style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '4px 10px', fontSize: '11px', height: '28px', borderRadius: 'var(--radius)' }}
+              >
+                <Plus size={12} />
+                Nueva Organización
+              </button>
+            )}
+
+            {activeTab === 'medical' && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                {isCT() && (
+                  <select
+                    value={selectedAthlete}
+                    onChange={(e) => setSelectedAthlete(e.target.value)}
+                    className="linear-input"
+                    style={{ width: '160px', padding: '0 8px', fontSize: '11px', height: '28px', borderRadius: 'var(--radius)', background: 'var(--bg-card)', border: '1px solid var(--border)' }}
+                  >
+                    <option value="all">Todos los deportistas</option>
+                    {ATHLETES_LIST.map(athlete => (
+                      <option key={athlete.id} value={athlete.id}>
+                        {athlete.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <button
+                  onClick={() => setAddInjuryTrigger(prev => prev + 1)}
+                  className="linear-button-primary"
+                  style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '4px 10px', fontSize: '11px', height: '28px', borderRadius: 'var(--radius)' }}
                 >
-                  <LogOut size={20} />
+                  <Plus size={12} />
+                  Agregar Lesión
                 </button>
               </div>
+            )}
+
+            {/* Widget config */}
+            {activeTab === 'dashboard' && (
+              <button onClick={() => setShowWidgetConfig(true)} className="btn-icon tooltip-rail" data-tooltip="Widgets">
+                <Layout size={13} />
+              </button>
+            )}
+
+            {activeTab === 'medical' && (
+              <button onClick={() => setMedicalWidgetConfigTrigger(prev => prev + 1)} className="btn-icon tooltip-rail" data-tooltip="Widgets">
+                <Layout size={13} />
+              </button>
+            )}
+
+            {/* Notifications */}
+            <div className="relative" ref={notificationsRef} style={{ marginLeft: '2px' }}>
+              <button
+                type="button"
+                onClick={handleToggleNotifications}
+                className="btn-icon"
+                aria-label="Notificaciones"
+                style={{ position: 'relative', color: notificationsOpen ? 'var(--text-primary)' : 'var(--text-muted)' }}
+              >
+                <Bell size={13} />
+                {unreadCount > 0 && (
+                  <span style={{ position: 'absolute', top: '4px', right: '4px', width: '6px', height: '6px', background: 'var(--danger)', borderRadius: '50%' }} />
+                )}
+              </button>
+
+              {notificationsOpen && (
+                <div className="animate-scaleIn" style={{ position: 'absolute', right: 0, top: 'calc(100% + 6px)', width: '280px', background: 'var(--bg-overlay)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', boxShadow: '0 12px 32px rgba(0,0,0,0.5)', zIndex: 50 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', borderBottom: '1px solid var(--border)' }}>
+                    <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)' }}>Notificaciones</span>
+                    {unreadCount > 0 && (
+                      <button type="button" onClick={markAllNotificationsAsRead} style={{ fontSize: '10px', color: 'var(--accent)', background: 'none', border: 'none', cursor: 'pointer' }}>Marcar todo</button>
+                    )}
+                  </div>
+                  <div style={{ maxHeight: '280px', overflowY: 'auto' }}>
+                    {notifications.length === 0 ? (
+                      <div style={{ padding: '20px', textAlign: 'center', fontSize: '12px', color: 'var(--text-faint)' }}>Sin notificaciones</div>
+                    ) : notifications.map(n => (
+                      <button key={n.id} type="button" onClick={() => handleNotificationClick(n.id)}
+                        style={{ width: '100%', textAlign: 'left', padding: '8px 12px', display: 'flex', gap: '8px', background: 'none', border: 'none', cursor: 'pointer', borderBottom: '1px solid var(--border)', color: n.read ? 'var(--text-muted)' : 'var(--text-primary)' }}
+                      >
+                        <span style={{ width: '5px', height: '5px', borderRadius: '50%', marginTop: '4px', flexShrink: 0, background: n.read ? 'var(--text-faint)' : n.type === 'match' ? 'var(--accent)' : n.type === 'settings' ? '#8b5cf6' : 'var(--success)' }} />
+                        <div style={{ flex: 1 }}>
+                          <div style={{ fontSize: '11px', fontWeight: 500 }}>{n.title}</div>
+                          <div style={{ fontSize: '10px', color: 'var(--text-faint)', marginTop: '1px' }}>{n.message}</div>
+                          <div style={{ fontSize: '10px', color: 'var(--text-faint)', marginTop: '3px' }}>{formatRelativeTimeFromISO(n.timestamp)}</div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </header>
 
         {/* Dashboard Content */}
-        <main className="flex-1 overflow-y-auto p-6">
+        <main style={{ flex: 1, overflowY: 'auto', padding: '12px 16px', backgroundColor: activeTab === 'settings' ? '#000000' : 'transparent' }}>
           {activeTab === 'dashboard' && (
             <>
-              {error && (
-                <div className="mb-6 bg-red-500/10 border border-red-500/50 rounded-lg p-4 flex items-center gap-3">
-                  <AlertCircle className="text-red-400" size={20} />
-                  <p className="text-red-400">{error}</p>
-                </div>
-              )}
-              
-              {loading ? (
-                <div className="flex items-center justify-center h-64">
-                  <div className="text-center">
-                    <Loader2 className="animate-spin text-blue-500 mx-auto mb-4" size={48} />
-                    <p className="text-gray-400">Cargando datos de la API...</p>
-                  </div>
-                </div>
-              ) : (
-                <>
-              {/* Widgets Configurables */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 auto-rows-min">
+              <>
+{/* Widgets Configurables */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 auto-rows-min" style={{ gap: '10px' }}>
                 {getVisibleWidgets().map((widget) => {
                   // Determinar las columnas según el tamaño
                   let colSpan = '';
@@ -1418,17 +1292,15 @@ const SportsDashboard = () => {
 
                     {/* Widget: Estadísticas */}
                     {widget.id === 'stats' && widget.type === 'default' && (
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                      <div className="grid grid-cols-2 md:grid-cols-4" style={{ gap: '8px' }}>
                         {stats.map((stat, idx) => (
-                          <div key={idx} className="bg-gray-900 rounded-xl p-6 border border-gray-800 hover:border-gray-700 transition-colors">
-                            <div className="flex items-center justify-between mb-4">
-                              <div className={`${stat.color} p-3 rounded-lg`}>
-                                <stat.icon size={24} className="text-white" />
-                              </div>
-                              <span className="text-green-400 text-sm font-semibold">{stat.change}</span>
+                          <div key={idx} className="linear-card" style={{ padding: '12px 14px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+                              <stat.icon size={13} style={{ color: 'var(--text-faint)' }} />
+                              <span style={{ fontSize: '10px', color: 'var(--success)', fontWeight: 500 }}>{stat.change}</span>
                             </div>
-                            <p className="text-gray-400 text-sm mb-1">{stat.label}</p>
-                            <p className="text-3xl font-bold">{stat.value}</p>
+                            <div style={{ fontSize: '28px', fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--text-primary)', lineHeight: 1, fontFamily: 'var(--font-serif)' }}>{stat.value}</div>
+                            <div style={{ fontSize: '11px', color: 'var(--text-faint)', marginTop: '4px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{stat.label}</div>
                           </div>
                         ))}
                       </div>
@@ -1436,42 +1308,37 @@ const SportsDashboard = () => {
 
                     {/* Widget: Rendimiento */}
                     {widget.id === 'performance' && widget.type === 'default' && (
-                      <div className="bg-gray-900 rounded-xl p-6 border border-gray-800 relative">
-                        <div className="absolute top-2 right-2 text-[10px] text-gray-600 bg-gray-800 px-2 py-1 rounded opacity-50 hover:opacity-100 transition-opacity">
-                          {widgetSizes[widget.size]?.label}
-                        </div>
-                        <div className="flex items-center justify-between mb-6">
-                          <h3 className="text-xl font-bold flex items-center gap-2">
-                            <GripVertical size={20} className="text-gray-600" />
-                            {isCT() ? 'Rendimiento del Equipo' : 'Mi Rendimiento'}
-                          </h3>
-                          <select className="bg-gray-800 text-white px-3 py-1 rounded-lg border border-gray-700">
+                      <div className="linear-card">
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <GripVertical size={11} style={{ color: 'var(--text-faint)' }} />
+                          <span style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-serif)' }}>{isCT() ? 'Rendimiento del Equipo' : 'Mi Rendimiento'}</span>
+                          </div>
+                          <select className="linear-input" style={{ width: 'auto', padding: '2px 6px', fontSize: '10px' }}>
                             <option>Última semana</option>
                             <option>Último mes</option>
                             <option>Último año</option>
                           </select>
                         </div>
-                        <ResponsiveContainer width="100%" height={300}>
-                          <AreaChart data={performanceData.length > 0 ? performanceData : [
-                            { date: 'Sin datos', posesion: 0, tiros: 0, goles: 0 }
-                          ]}>
+                        <ResponsiveContainer width="100%" height={260}>
+                          <AreaChart data={performanceData.length > 0 ? performanceData : [{ date: 'Sin datos', posesion: 0, tiros: 0, goles: 0 }]}>
                             <defs>
                               <linearGradient id="colorRendimiento" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
-                                <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                                <stop offset="5%" stopColor="#5CF281" stopOpacity={0.25}/>
+                                <stop offset="95%" stopColor="#5CF281" stopOpacity={0}/>
                               </linearGradient>
                               <linearGradient id="colorFatiga" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="#ef4444" stopOpacity={0.3}/>
-                                <stop offset="95%" stopColor="#ef4444" stopOpacity={0}/>
+                                <stop offset="5%" stopColor="#D2F542" stopOpacity={0.2}/>
+                                <stop offset="95%" stopColor="#D2F542" stopOpacity={0}/>
                               </linearGradient>
                             </defs>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                            <XAxis dataKey="date" stroke="#9ca3af" />
-                            <YAxis stroke="#9ca3af" />
-                            <Tooltip contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #374151' }} />
-                            <Legend />
-                            <Area type="monotone" dataKey="posesion" stroke="#3b82f6" fillOpacity={1} fill="url(#colorRendimiento)" />
-                            <Area type="monotone" dataKey="tiros" stroke="#ef4444" fillOpacity={1} fill="url(#colorFatiga)" />
+                            <CartesianGrid strokeDasharray="2 4" stroke="var(--border)" />
+                            <XAxis dataKey="date" stroke="var(--text-muted)" tick={{ fontSize: 13 }} />
+                            <YAxis stroke="var(--text-muted)" tick={{ fontSize: 13 }} width={32} />
+                            <Tooltip contentStyle={{ background: 'var(--bg-overlay)', border: '1px solid var(--border)', borderRadius: '5px', fontSize: '12px' }} />
+                            <Legend wrapperStyle={{ fontSize: '11px' }} />
+                            <Area type="monotone" dataKey="posesion" stroke="#5CF281" strokeWidth={1.5} fillOpacity={1} fill="url(#colorRendimiento)" />
+                            <Area type="monotone" dataKey="tiros" stroke="#D2F542" strokeWidth={1.5} fillOpacity={1} fill="url(#colorFatiga)" />
                           </AreaChart>
                         </ResponsiveContainer>
                       </div>
@@ -1479,20 +1346,17 @@ const SportsDashboard = () => {
 
                     {/* Widget: Radar */}
                     {widget.id === 'radar' && widget.type === 'default' && (
-                      <div className="bg-gray-900 rounded-xl p-6 border border-gray-800 relative">
-                        <div className="absolute top-2 right-2 text-[10px] text-gray-600 bg-gray-800 px-2 py-1 rounded opacity-50 hover:opacity-100 transition-opacity">
-                          {widgetSizes[widget.size]?.label}
+                      <div className="linear-card">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '10px' }}>
+                          <GripVertical size={11} style={{ color: 'var(--text-faint)' }} />
+                          <span style={{ fontSize: '15px', fontWeight: 600, fontFamily: 'var(--font-serif)' }}>Métricas de Rendimiento</span>
                         </div>
-                        <h3 className="text-xl font-bold mb-6 flex items-center gap-2">
-                          <GripVertical size={20} className="text-gray-600" />
-                          Métricas de Rendimiento
-                        </h3>
-                        <ResponsiveContainer width="100%" height={300}>
+                        <ResponsiveContainer width="100%" height={260}>
                           <RadarChart data={radarData}>
-                            <PolarGrid stroke="#374151" />
-                            <PolarAngleAxis dataKey="metric" stroke="#9ca3af" />
-                            <PolarRadiusAxis stroke="#9ca3af" />
-                            <Radar name="Actual" dataKey="value" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.5} />
+                            <PolarGrid stroke="var(--border)" />
+                            <PolarAngleAxis dataKey="metric" stroke="var(--text-muted)" tick={{ fontSize: 13 }} />
+                            <PolarRadiusAxis stroke="var(--border)" tick={{ fontSize: 10 }} />
+                            <Radar name="Actual" dataKey="value" stroke="#5CF281" fill="#5CF281" fillOpacity={0.3} strokeWidth={1.5} />
                           </RadarChart>
                         </ResponsiveContainer>
                       </div>
@@ -1500,21 +1364,18 @@ const SportsDashboard = () => {
 
                     {/* Widget: Zonas */}
                     {widget.id === 'zones' && widget.type === 'default' && (
-                      <div className="bg-gray-900 rounded-xl p-6 border border-gray-800 relative">
-                        <div className="absolute top-2 right-2 text-[10px] text-gray-600 bg-gray-800 px-2 py-1 rounded opacity-50 hover:opacity-100 transition-opacity">
-                          {widgetSizes[widget.size]?.label}
+                      <div className="linear-card">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '10px' }}>
+                          <GripVertical size={11} style={{ color: 'var(--text-faint)' }} />
+                          <span style={{ fontSize: '15px', fontWeight: 600, fontFamily: 'var(--font-serif)' }}>{isCT() ? 'Zonas del Campo' : 'Mi Actividad por Zona'}</span>
                         </div>
-                        <h3 className="text-xl font-bold mb-6 flex items-center gap-2">
-                          <GripVertical size={20} className="text-gray-600" />
-                          {isCT() ? 'Zonas del Campo' : 'Mi Actividad por Zona'}
-                        </h3>
-                        <ResponsiveContainer width="100%" height={300}>
+                        <ResponsiveContainer width="100%" height={260}>
                           <BarChart data={teamZones} layout="vertical">
-                            <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                            <XAxis type="number" stroke="#9ca3af" />
-                            <YAxis dataKey="zone" type="category" stroke="#9ca3af" width={80} />
-                            <Tooltip contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #374151' }} />
-                            <Bar dataKey="tiempo" fill="#3b82f6" radius={[0, 8, 8, 0]} />
+                            <CartesianGrid strokeDasharray="2 4" stroke="var(--border)" />
+                            <XAxis type="number" stroke="var(--text-muted)" tick={{ fontSize: 13 }} />
+                            <YAxis dataKey="zone" type="category" stroke="var(--text-muted)" width={85} tick={{ fontSize: 13 }} />
+                            <Tooltip contentStyle={{ background: 'var(--bg-overlay)', border: '1px solid var(--border)', borderRadius: '5px', fontSize: '12px' }} />
+                            <Bar dataKey="tiempo" fill="#5CF281" radius={[0, 4, 4, 0]} />
                           </BarChart>
                         </ResponsiveContainer>
                       </div>
@@ -1522,50 +1383,32 @@ const SportsDashboard = () => {
 
                     {/* Widget: Próximos Partidos */}
                     {widget.id === 'upcoming' && widget.type === 'default' && (
-                      <div className="bg-gray-900 rounded-xl p-6 border border-gray-800 relative">
-                        <div className="absolute top-2 right-2 text-[10px] text-gray-600 bg-gray-800 px-2 py-1 rounded opacity-50 hover:opacity-100 transition-opacity">
-                          {widgetSizes[widget.size]?.label}
+                      <div className="linear-card">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '10px' }}>
+                          <GripVertical size={11} style={{ color: 'var(--text-faint)' }} />
+                          <span style={{ fontSize: '15px', fontWeight: 600, fontFamily: 'var(--font-serif)' }}>{isCT() ? 'Próximos Partidos' : 'Mis Próximos Partidos'}</span>
                         </div>
-                        <h3 className="text-xl font-bold mb-6 flex items-center gap-2">
-                          <GripVertical size={20} className="text-gray-600" />
-                          {isCT() ? 'Próximos Partidos' : 'Mis Próximos Partidos'}
-                        </h3>
-                        <div className="space-y-4">
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                           {displayedUpcomingMatches.length > 0 ? displayedUpcomingMatches.slice(0, 3).map(match => (
                             <div
                               key={match.id || `${match.opponent}-${match.date}-${match.time}`}
                               onClick={() => setActiveTab('calendar')}
-                              className="bg-gray-800 rounded-lg p-4 border border-gray-700 hover:border-blue-500 transition-colors cursor-pointer"
+                              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '7px 10px', borderRadius: 'var(--radius)', border: '1px solid var(--border)', cursor: 'pointer', transition: 'border-color 120ms ease' }}
+                              onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--accent)'}
+                              onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border)'}
                             >
-                              <div className="flex items-center justify-between mb-2">
-                                <h4 className="font-semibold text-lg">{match.opponent}</h4>
-                                <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                                  match.importance === 'Alta' ? 'bg-red-500/20 text-red-400' :
-                                  match.importance === 'Media' ? 'bg-yellow-500/20 text-yellow-400' :
-                                  'bg-green-500/20 text-green-400'
-                                }`}>
-                                  {match.importance}
-                                </span>
+                              <div>
+                                <div style={{ fontSize: '15px', fontWeight: 500, color: 'var(--text-primary)' }}>{match.opponent}</div>
+                                <div style={{ fontSize: '14px', color: 'var(--text-muted)', display: 'flex', gap: '8px', marginTop: '2px' }}>
+                                  <span style={{ display: 'flex', alignItems: 'center', gap: '3px' }}><Calendar size={9} />{match.date}</span>
+                                  <span style={{ display: 'flex', alignItems: 'center', gap: '3px' }}><Clock size={9} />{match.time}</span>
+                                  <span style={{ display: 'flex', alignItems: 'center', gap: '3px' }}><MapPin size={9} />{match.venue}</span>
+                                </div>
                               </div>
-                              <div className="flex items-center gap-4 text-sm text-gray-400 flex-wrap">
-                                <span className="flex items-center gap-1">
-                                  <Calendar size={16} />
-                                  {match.date}
-                                </span>
-                                <span className="flex items-center gap-1">
-                                  <Clock size={16} />
-                                  {match.time}
-                                </span>
-                                <span className="flex items-center gap-1">
-                                  <MapPin size={16} />
-                                  {match.venue}
-                                </span>
-                              </div>
+                              <span className={`badge ${match.importance === 'Alta' ? 'badge-red' : match.importance === 'Media' ? 'badge-yellow' : 'badge-green'}`}>{match.importance}</span>
                             </div>
                           )) : (
-                            <div className="text-center py-8 text-gray-400">
-                              <p>No hay partidos próximos disponibles</p>
-                            </div>
+                            <div style={{ padding: '20px 0', textAlign: 'center', fontSize: '12px', color: 'var(--text-faint)' }}>Sin partidos próximos</div>
                           )}
                         </div>
                       </div>
@@ -1573,45 +1416,37 @@ const SportsDashboard = () => {
 
                     {/* Widget: Partidos Recientes */}
                     {widget.id === 'recent' && widget.type === 'default' && (
-                      <div className="bg-gray-900 rounded-xl p-6 border border-gray-800 relative">
-                        <div className="absolute top-2 right-2 text-[10px] text-gray-600 bg-gray-800 px-2 py-1 rounded opacity-50 hover:opacity-100 transition-opacity">
-                          {widgetSizes[widget.size]?.label}
+                      <div className="linear-card">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '10px' }}>
+                          <GripVertical size={11} style={{ color: 'var(--text-faint)' }} />
+                          <span style={{ fontSize: '15px', fontWeight: 600, fontFamily: 'var(--font-serif)' }}>{isCT() ? 'Partidos Recientes' : 'Mis Partidos Recientes'}</span>
                         </div>
-                        <h3 className="text-xl font-bold mb-6 flex items-center gap-2">
-                          <GripVertical size={20} className="text-gray-600" />
-                          {isCT() ? 'Partidos Recientes' : 'Mis Partidos Recientes'}
-                        </h3>
-                        <div className="space-y-4">
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
                           {recentMatches.length > 0 ? recentMatches.map((match, idx) => (
-                            <div key={idx} className="flex items-center justify-between p-4 bg-gray-800 rounded-lg border border-gray-700 hover:border-blue-500 transition-colors cursor-pointer">
-                              <div className="flex items-center gap-4">
-                                <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
-                                  <Trophy size={24} />
+                            <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '7px 10px', borderRadius: 'var(--radius)', border: '1px solid var(--border)', transition: 'border-color 120ms ease', cursor: 'pointer' }}
+                              onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--border-focus)'}
+                              onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border)'}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <div style={{ width: '24px', height: '24px', background: 'var(--accent-muted)', borderRadius: 'var(--radius)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                  <Trophy size={11} style={{ color: 'var(--accent)' }} />
                                 </div>
                                 <div>
-                                  <h4 className="font-semibold">{match.opponent}</h4>
-                                  <p className="text-sm text-gray-400">{match.date}</p>
+                                  <div style={{ fontSize: '15px', fontWeight: 500, color: 'var(--text-primary)' }}>{match.opponent}</div>
+                                  <div style={{ fontSize: '14px', color: 'var(--text-muted)' }}>{match.date}</div>
                                 </div>
                               </div>
-                              <div className="flex gap-6 text-sm">
-                                <div>
-                                  <p className="text-gray-400">Resultado</p>
-                                  <p className="font-semibold">{match.result}</p>
-                                </div>
-                                <div>
-                                  <p className="text-gray-400">Posesión</p>
-                                  <p className="font-semibold">{match.possession}</p>
-                                </div>
-                                <div>
-                                  <p className="text-gray-400">Tiros</p>
-                                  <p className="font-semibold">{match.shots}</p>
-                                </div>
+                              <div style={{ display: 'flex', gap: '16px' }}>
+                                {[['Resultado', match.result], ['Posesión', match.possession], ['Tiros', match.shots]].map(([label, val]) => (
+                                  <div key={label} style={{ textAlign: 'right' }}>
+                                    <div style={{ fontSize: '14px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>{label}</div>
+                                    <div style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)' }}>{val}</div>
+                                  </div>
+                                ))}
                               </div>
                             </div>
                           )) : (
-                            <div className="text-center py-8 text-gray-400">
-                              <p>No hay partidos recientes disponibles</p>
-                            </div>
+                            <div style={{ padding: '20px 0', textAlign: 'center', fontSize: '12px', color: 'var(--text-faint)' }}>Sin partidos recientes</div>
                           )}
                         </div>
                       </div>
@@ -1621,7 +1456,6 @@ const SportsDashboard = () => {
                 })}
               </div>
                 </>
-              )}
             </>
           )}
 
@@ -1640,32 +1474,26 @@ const SportsDashboard = () => {
             />
           )}
 
-          {activeTab === 'bio' && (
-            <Biometria />
-          )}
 
           {activeTab === 'goals' && (
-            <Objetivos />
+            <Objetivos addGoalTrigger={addGoalTrigger} />
           )}
 
-          {activeTab === 'social' && isCT() && (
-            <Social />
-          )}
 
           {activeTab === 'lineup' && isCT() && (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* Panel de Control y Lista de Jugadores */}
               <div className="lg:col-span-1 space-y-6">
                 {/* Controles */}
-                <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
-                  <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
-                    <Users className="text-blue-500" />
+                <div className="linear-card" style={{ padding: '20px' }}>
+                  <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-4 flex items-center gap-2">
+                    <Users className="text-[var(--accent)]" size={16} />
                     Gestión de Plantilla
                   </h3>
                   
                   {/* Selector de Deporte */}
                   <div className="mb-4">
-                    <label className="text-sm text-gray-400 mb-2 block">Deporte</label>
+                    <label className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-2 block">Deporte</label>
                     <select 
                       value={selectedSport}
                       onChange={(e) => {
@@ -1673,7 +1501,7 @@ const SportsDashboard = () => {
                         setPlayersOnField([]);
                         setSelectedFormation(Object.keys(formations[e.target.value] || {})[0] || '');
                       }}
-                      className="w-full bg-gray-800 text-white px-3 py-2 rounded-lg border border-gray-700 focus:border-blue-500 focus:outline-none"
+                      className="w-full linear-input"
                     >
                       <option value="football">Fútbol</option>
                       <option value="basketball">Básquet</option>
@@ -1683,11 +1511,11 @@ const SportsDashboard = () => {
 
                   {/* Selector de Formación */}
                   <div className="mb-4">
-                    <label className="text-sm text-gray-400 mb-2 block">Formación</label>
+                    <label className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-2 block">Formación</label>
                     <select 
                       value={selectedFormation}
                       onChange={(e) => setSelectedFormation(e.target.value)}
-                      className="w-full bg-gray-800 text-white px-3 py-2 rounded-lg border border-gray-700 focus:border-blue-500 focus:outline-none"
+                      className="w-full linear-input"
                     >
                       {formations[selectedSport] && Object.keys(formations[selectedSport]).map(formation => (
                         <option key={formation} value={formation}>{formation}</option>
@@ -1697,35 +1525,35 @@ const SportsDashboard = () => {
 
                   <button 
                     onClick={() => applyFormation(selectedFormation)}
-                    className="w-full bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition-colors"
+                    className="w-full linear-button-primary text-xs"
                   >
-                    <Target size={20} />
+                    <Target size={14} />
                     Aplicar Formación
                   </button>
 
                   <button 
                     onClick={() => setPlayersOnField([])}
-                    className="w-full mt-2 bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition-colors"
+                    className="w-full mt-2 btn-ghost text-xs text-[var(--danger)] border-[var(--border)] hover:border-[var(--danger)] hover:bg-[var(--danger)]/10 flex items-center justify-center gap-2 transition-colors py-2"
                   >
-                    <X size={20} />
+                    <X size={14} />
                     Limpiar Campo
                   </button>
                 </div>
 
                 {/* Alertas de Jugadores */}
-                <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
-                  <h4 className="font-bold mb-4 flex items-center gap-2">
-                    <AlertTriangle className="text-yellow-500" />
+                <div className="linear-card" style={{ padding: '20px' }}>
+                  <h4 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-4 flex items-center gap-2">
+                    <AlertTriangle className="text-yellow-500" size={16} />
                     Alertas
                   </h4>
                   <div className="space-y-2">
                     {players.filter(p => p.status !== 'available').map(player => (
-                      <div key={player.id} className={`p-3 rounded-lg border ${getPlayerStatusColor(player.status)}`}>
+                      <div key={player.id} className={`p-3 rounded-lg border text-xs font-medium ${getPlayerStatusColor(player.status)}`}>
                         <div className="flex items-center justify-between">
-                          <span className="font-medium text-sm">{player.name}</span>
-                          <div className="flex items-center gap-1">
+                          <span>{player.name}</span>
+                          <div className="flex items-center gap-1.5">
                             {getPlayerStatusIcon(player.status)}
-                            <span className="text-xs">
+                            <span className="text-[10px] font-bold uppercase tracking-wider">
                               {player.status === 'injured' ? 'Lesionado' : 'Sancionado'}
                             </span>
                           </div>
@@ -1733,7 +1561,7 @@ const SportsDashboard = () => {
                       </div>
                     ))}
                     {players.filter(p => p.status !== 'available').length === 0 && (
-                      <p className="text-sm text-gray-400 text-center py-4">
+                      <p className="text-xs text-[var(--text-muted)] text-center py-4">
                         No hay alertas
                       </p>
                     )}
@@ -1741,25 +1569,23 @@ const SportsDashboard = () => {
                 </div>
 
                 {/* Lista de Jugadores Disponibles */}
-                <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
-                  <h4 className="font-bold mb-4">Jugadores Disponibles</h4>
-                  <div className="space-y-2 max-h-96 overflow-y-auto">
+                <div className="linear-card" style={{ padding: '20px' }}>
+                  <h4 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-4">Jugadores Disponibles</h4>
+                  <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
                     {players.filter(p => p.status === 'available' && !playersOnField.find(pf => pf.id === p.id)).map(player => (
                       <div 
                         key={player.id}
                         draggable
                         onDragStart={() => handleDragStart(player)}
-                        className="p-3 bg-gray-800 rounded-lg border border-gray-700 hover:border-blue-500 cursor-move transition-colors"
+                        className="p-3 bg-[var(--bg-overlay)] rounded-lg border border-[var(--border)] hover:border-[var(--accent)] cursor-move transition-all flex items-center justify-between"
                       >
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-sm font-bold">
-                              {player.dorsal}
-                            </div>
-                            <div>
-                              <p className="font-medium text-sm">{player.name}</p>
-                              <p className="text-xs text-gray-400">{player.position}</p>
-                            </div>
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 bg-[var(--accent-muted)] text-[var(--accent)] border border-[var(--border-focus)] rounded-full flex items-center justify-center text-xs font-bold font-mono">
+                            {player.dorsal}
+                          </div>
+                          <div>
+                            <p className="font-semibold text-xs text-[var(--text-primary)]">{player.name}</p>
+                            <p className="text-[10px] text-[var(--text-muted)] mt-0.5">{player.position}</p>
                           </div>
                         </div>
                       </div>
@@ -1770,19 +1596,21 @@ const SportsDashboard = () => {
 
               {/* Campo de Juego */}
               <div className="lg:col-span-2">
-                <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
-                  <h3 className="text-xl font-bold mb-4">Campo de Juego - {selectedSport === 'football' ? 'Fútbol' : selectedSport === 'basketball' ? 'Básquet' : 'Handball'}</h3>
+                <div className="linear-card" style={{ padding: '20px' }}>
+                  <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-4">
+                    Campo de Juego - {selectedSport === 'football' ? 'Fútbol' : selectedSport === 'basketball' ? 'Básquet' : 'Handball'}
+                  </h3>
                   
                   <div 
-                    className={`relative w-full rounded-lg overflow-hidden ${
-                      selectedSport === 'football' ? 'bg-gradient-to-b from-green-700 to-green-800' :
-                      selectedSport === 'basketball' ? 'bg-gradient-to-b from-orange-900 to-orange-950' :
-                      'bg-gradient-to-b from-blue-900 to-blue-950'
+                    className={`relative w-full rounded-lg overflow-hidden border border-[var(--border)] ${
+                      selectedSport === 'football' ? 'bg-gradient-to-b from-[#09150c] to-[#040905]' :
+                      selectedSport === 'basketball' ? 'bg-gradient-to-b from-[#180f08] to-[#090503]' :
+                      'bg-gradient-to-b from-[#080f1d] to-[#03060c]'
                     }`}
                     style={{ 
                       height: '600px',
                       backgroundImage: selectedSport === 'football' 
-                        ? 'repeating-linear-gradient(0deg, transparent, transparent 35px, rgba(255,255,255,0.03) 35px, rgba(255,255,255,0.03) 70px)'
+                        ? 'repeating-linear-gradient(0deg, transparent, transparent 35px, rgba(92,242,129,0.02) 35px, rgba(92,242,129,0.02) 70px)'
                         : 'none'
                     }}
                     onDragOver={handleDragOver}
@@ -1792,41 +1620,41 @@ const SportsDashboard = () => {
                     {selectedSport === 'football' && (
                       <>
                         {/* Línea central */}
-                        <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-white/30"></div>
+                        <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-white/10"></div>
                         {/* Círculo central */}
-                        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-24 h-24 border-2 border-white/30 rounded-full"></div>
+                        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-24 h-24 border border-white/10 rounded-full"></div>
                         {/* Área grande superior */}
-                        <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-64 h-32 border-2 border-white/30 border-t-0"></div>
+                        <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-64 h-32 border border-white/10 border-t-0"></div>
                         {/* Área chica superior */}
-                        <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-40 h-16 border-2 border-white/30 border-t-0"></div>
+                        <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-40 h-16 border border-white/10 border-t-0"></div>
                         {/* Área grande inferior */}
-                        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-64 h-32 border-2 border-white/30 border-b-0"></div>
+                        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-64 h-32 border border-white/10 border-b-0"></div>
                         {/* Área chica inferior */}
-                        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-40 h-16 border-2 border-white/30 border-b-0"></div>
+                        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-40 h-16 border border-white/10 border-b-0"></div>
                       </>
                     )}
 
                     {selectedSport === 'basketball' && (
                       <>
                         {/* Línea central */}
-                        <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-white/40"></div>
+                        <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-white/10"></div>
                         {/* Círculo central */}
-                        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-32 h-32 border-2 border-white/40 rounded-full"></div>
+                        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-32 h-32 border border-white/10 rounded-full"></div>
                         {/* Zona superior */}
-                        <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-48 h-40 border-2 border-white/40 border-t-0"></div>
+                        <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-48 h-40 border border-white/10 border-t-0"></div>
                         {/* Zona inferior */}
-                        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-48 h-40 border-2 border-white/40 border-b-0"></div>
+                        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-48 h-40 border border-white/10 border-b-0"></div>
                       </>
                     )}
 
                     {selectedSport === 'handball' && (
                       <>
                         {/* Línea central */}
-                        <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-white/40"></div>
+                        <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-white/10"></div>
                         {/* Área superior */}
-                        <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-72 h-24 border-2 border-white/40 border-t-0 rounded-b-full"></div>
+                        <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-72 h-24 border border-white/10 border-t-0 rounded-b-full"></div>
                         {/* Área inferior */}
-                        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-72 h-24 border-2 border-white/40 border-b-0 rounded-t-full"></div>
+                        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-72 h-24 border border-white/10 border-b-0 rounded-t-full"></div>
                       </>
                     )}
 
@@ -1846,21 +1674,21 @@ const SportsDashboard = () => {
                         className="group"
                       >
                         <div className="relative">
-                          <div className="w-12 h-12 bg-blue-600 rounded-full flex items-center justify-center text-white font-bold border-4 border-white shadow-lg hover:scale-110 transition-transform">
+                          <div className="w-10 h-10 bg-[var(--accent)] text-[var(--bg-base)] rounded-full flex items-center justify-center font-bold border border-white/20 shadow-[0_0_12px_rgba(92,242,129,0.4)] hover:scale-115 transition-all">
                             {player.dorsal}
                           </div>
                           <button
                             onClick={() => removePlayerFromField(player.id)}
-                            className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 rounded-full items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity hidden group-hover:flex"
+                            className="absolute -top-1.5 -right-1.5 w-4.5 h-4.5 bg-[var(--danger)] hover:bg-red-600 rounded-full flex items-center justify-center text-[#0b0d0b] opacity-0 group-hover:opacity-100 transition-opacity hidden group-hover:flex shadow-md"
                           >
-                            <X size={14} />
+                            <X size={10} />
                           </button>
                         </div>
-                        <div className="mt-1 text-center">
-                          <p className="text-xs font-bold text-white bg-black/50 px-2 py-1 rounded">
+                        <div className="mt-1 text-center flex flex-col items-center">
+                          <p className="text-[10px] font-bold text-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--border)] px-1.5 py-0.5 rounded shadow-lg">
                             {player.name.split(',')[0]}
                           </p>
-                          <p className="text-xs text-white/80 bg-black/30 px-1 rounded">
+                          <p className="text-[9px] text-[var(--text-muted)] bg-[var(--bg-base)]/50 px-1 rounded mt-0.5">
                             {player.position}
                           </p>
                         </div>
@@ -1870,19 +1698,19 @@ const SportsDashboard = () => {
                     {/* Mensaje cuando no hay jugadores */}
                     {playersOnField.length === 0 && (
                       <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="text-center text-white/50">
-                          <Users size={48} className="mx-auto mb-2" />
-                          <p className="text-lg font-medium">Arrastra jugadores al campo</p>
-                          <p className="text-sm">o aplica una formación predefinida</p>
+                        <div className="text-center text-[var(--text-muted)] bg-[var(--bg-base)]/40 backdrop-blur-sm p-6 rounded-lg border border-[var(--border)]">
+                          <Users size={36} className="mx-auto mb-2 text-[var(--accent)]" />
+                          <p className="text-sm font-semibold text-[var(--text-primary)]">Arrastra jugadores al campo</p>
+                          <p className="text-xs text-[var(--text-muted)] mt-1">o aplica una formación predefinida</p>
                         </div>
                       </div>
                     )}
                   </div>
 
                   {/* Información de jugadores en campo */}
-                  <div className="mt-4 flex items-center justify-between text-sm text-gray-400">
-                    <span>Jugadores en campo: {playersOnField.length}</span>
-                    <span>Formación actual: {selectedFormation}</span>
+                  <div className="mt-4 flex items-center justify-between text-xs text-[var(--text-muted)] border-t border-[var(--border)] pt-4">
+                    <span>Jugadores en campo: <strong className="text-[var(--text-primary)]">{playersOnField.length}</strong></span>
+                    <span>Formación actual: <strong className="text-[var(--text-primary)]">{selectedFormation}</strong></span>
                   </div>
                 </div>
               </div>
@@ -1890,15 +1718,18 @@ const SportsDashboard = () => {
           )}
 
           {activeTab === 'medical' && (
-            <HistorialMedico />
+            <HistorialMedico
+              selectedAthlete={selectedAthlete}
+              setSelectedAthlete={setSelectedAthlete}
+              addInjuryTrigger={addInjuryTrigger}
+              medicalWidgetConfigTrigger={medicalWidgetConfigTrigger}
+              athletes={ATHLETES_LIST}
+            />
           )}
 
-          {activeTab === 'video' && isCT() && (
-            <VideoAnalisis />
-          )}
 
           {activeTab === 'clubes' && isCT() && (
-            <GestionClubes />
+            <GestionClubes createClubTrigger={createClubTrigger} />
           )}
 
           {activeTab === 'pasemap' && isCT() && (
@@ -2033,160 +1864,213 @@ const SportsDashboard = () => {
           </div>
         )}
 
-        {/* Modal de Configuración de Widgets */}
+        {/* Panel lateral derecho - Configuración de Widgets */}
         {showWidgetConfig && (
-          <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
-            <div className="bg-gray-900 border border-gray-800 rounded-xl w-full max-w-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between mb-6">
-                <div>
-                  <h3 className="text-2xl font-bold text-white flex items-center gap-2">
-                    <Layout className="text-purple-500" />
-                    Personalizar Dashboard
-                  </h3>
-                  <p className="text-sm text-gray-400 mt-1">Activa o desactiva widgets y arrastra para reordenarlos</p>
+          <>
+            {/* Panel derecho */}
+            <div
+              style={{
+                position: 'fixed',
+                top: 0,
+                right: 0,
+                bottom: 0,
+                width: '420px',
+                maxWidth: '95vw',
+                zIndex: 50,
+                background: '#0f110f',
+                borderLeft: '1px solid #1c221c',
+                boxShadow: '-4px 0 32px rgba(0,0,0,0.7)',
+                display: 'flex',
+                flexDirection: 'column',
+                animation: 'slideInRight 0.32s cubic-bezier(0.4, 0, 0.2, 1)',
+              }}
+            >
+              {/* Header del panel */}
+              <div style={{
+                padding: '0 16px',
+                height: '40px',
+                borderBottom: '1px solid #1c221c',
+                background: '#0f110f',
+                flexShrink: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Layout size={13} style={{ color: '#7a917a' }} />
+                  <span style={{ fontSize: '13px', fontWeight: 600, letterSpacing: '-0.02em', color: '#e6ede6', fontFamily: 'var(--font-sans)' }}>Personalizar Dashboard</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowWidgetConfig(false)}
-                  className="text-gray-400 hover:text-white transition-colors"
+                  className="btn-icon"
+                  style={{ color: '#7a917a' }}
                 >
-                  <X size={24} />
+                  <X size={13} />
                 </button>
               </div>
 
-              <div className="space-y-3 mb-6">
-                {widgets.map((widget) => (
-                  <div
-                    key={widget.id}
-                    draggable
-                    onDragStart={() => handleWidgetDragStart(widget)}
-                    onDragOver={handleWidgetDragOver}
-                    onDrop={() => handleWidgetDrop(widget)}
-                    className={`bg-gray-800 rounded-lg p-4 border-2 transition-all cursor-move ${
-                      widget.visible 
-                        ? 'border-blue-500/50 hover:border-blue-500' 
-                        : 'border-gray-700 opacity-60 hover:border-gray-600'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-3 flex-wrap">
-                      <div className="flex items-center gap-3">
-                        <GripVertical size={20} className="text-gray-500" />
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <h4 className="font-semibold text-white">{widget.name}</h4>
-                            {widget.type === 'custom' && (
-                              <span className="text-xs bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded">
-                                Personalizado
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs text-gray-400">Orden: {widget.order + 1} • Tamaño: {widgetSizes[widget.size]?.label || 'Mediano'}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {/* Selector de tamaño */}
-                        <select
-                          value={widget.size}
-                          onChange={(e) => changeWidgetSize(widget.id, e.target.value)}
-                          className="bg-gray-700 text-white px-3 py-2 rounded-lg border border-gray-600 text-sm focus:outline-none focus:border-blue-500"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          {Object.entries(widgetSizes).map(([key, value]) => (
-                            <option key={key} value={key}>{value.label}</option>
-                          ))}
-                        </select>
-                        
-                        {/* Botón de eliminar para widgets personalizados */}
-                        {widget.type === 'custom' && (
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (window.confirm(`¿Eliminar el widget "${widget.name}"?`)) {
-                                deleteCustomWidget(widget.id);
-                              }
-                            }}
-                            className="p-2 bg-red-600 hover:bg-red-700 rounded-lg transition-colors"
-                            title="Eliminar widget"
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        )}
-                        
-                        {/* Botón de visibilidad */}
-                        <button
-                          onClick={() => toggleWidgetVisibility(widget.id)}
-                          className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${
-                            widget.visible
-                              ? 'bg-green-600 hover:bg-green-700 text-white'
-                              : 'bg-gray-700 hover:bg-gray-600 text-gray-300'
-                          }`}
-                        >
-                          {widget.visible ? (
-                            <>
-                              <Eye size={16} />
-                              Visible
-                            </>
-                          ) : (
-                            <>
-                              <EyeOff size={16} />
-                              Oculto
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+              {/* Subheader con descripción */}
+              <div style={{ padding: '8px 16px 0', borderBottom: '1px solid #1c221c', background: '#141714', flexShrink: 0 }}>
+                <p style={{ fontSize: '11px', color: '#7a917a', paddingBottom: '8px' }}>Activa o desactiva widgets • arrastra para reordenar</p>
               </div>
 
-              <div className="mb-6">
+              {/* Contenido scrollable */}
+              <div style={{ flex: 1, overflowY: 'auto', padding: '10px 12px', background: '#0b0d0b' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '12px' }}>
+                  {widgets.map((widget) => (
+                    <div
+                      key={widget.id}
+                      draggable
+                      onDragStart={() => handleWidgetDragStart(widget)}
+                      onDragOver={handleWidgetDragOver}
+                      onDrop={() => handleWidgetDrop(widget)}
+                      style={{
+                        background: widget.visible ? '#141714' : '#0f110f',
+                        border: '1px solid ' + (widget.visible ? '#273027' : '#1c221c'),
+                        borderRadius: '5px',
+                        padding: '8px 10px',
+                        cursor: 'grab',
+                        transition: 'border-color 150ms ease',
+                        opacity: widget.visible ? 1 : 0.55,
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
+                          <GripVertical size={13} style={{ color: '#3e503e', flexShrink: 0 }} />
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                              <span style={{ fontSize: '12px', fontWeight: 500, color: '#e6ede6', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '120px' }}>{widget.name}</span>
+                              {widget.type === 'custom' && (
+                                <span style={{ fontSize: '9px', background: '#141714', color: '#7a917a', padding: '1px 5px', borderRadius: '3px', border: '1px solid #1c221c', fontWeight: 500, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Custom</span>
+                              )}
+                            </div>
+                            <span style={{ fontSize: '10px', color: '#3e503e' }}>#{widget.order + 1} • {widgetSizes[widget.size]?.label || 'Med.'}</span>
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+                          <select
+                            value={widget.size}
+                            onChange={(e) => changeWidgetSize(widget.id, e.target.value)}
+                            style={{ background: '#0b0d0b', color: '#7a917a', padding: '3px 6px', borderRadius: '4px', border: '1px solid #1c221c', fontSize: '10px', outline: 'none', fontFamily: 'var(--font-sans)' }}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {Object.entries(widgetSizes).map(([key, value]) => (
+                              <option key={key} value={key}>{value.label}</option>
+                            ))}
+                          </select>
+                          {widget.type === 'custom' && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (window.confirm(`¿Eliminar el widget "${widget.name}"?`)) {
+                                  deleteCustomWidget(widget.id);
+                                }
+                              }}
+                              style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '24px', height: '24px', background: '#141714', border: '1px solid #1c221c', borderRadius: '4px', color: '#e5534b', cursor: 'pointer', transition: 'border-color 150ms' }}
+                              onMouseEnter={e => e.currentTarget.style.borderColor = '#e5534b'}
+                              onMouseLeave={e => e.currentTarget.style.borderColor = '#1c221c'}
+                              title="Eliminar widget"
+                            >
+                              <Trash2 size={11} />
+                            </button>
+                          )}
+                          <button
+                            onClick={() => toggleWidgetVisibility(widget.id)}
+                            style={{
+                              display: 'inline-flex', alignItems: 'center', gap: '3px',
+                              padding: '3px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: 500,
+                              cursor: 'pointer', transition: 'all 150ms', border: '1px solid',
+                              background: widget.visible ? '#141714' : '#0b0d0b',
+                              color: widget.visible ? '#5CF281' : '#3e503e',
+                              borderColor: widget.visible ? '#273027' : '#1c221c',
+                              fontFamily: 'var(--font-sans)',
+                            }}
+                            onMouseEnter={e => { if (widget.visible) { e.currentTarget.style.color = '#7AF59A'; } else { e.currentTarget.style.color = '#7a917a'; } }}
+                            onMouseLeave={e => { e.currentTarget.style.color = widget.visible ? '#5CF281' : '#3e503e'; }}
+                          >
+                            {widget.visible ? <><Eye size={11} /> Show</> : <><EyeOff size={11} /> Hide</>}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Botón crear widget */}
                 <button
                   onClick={() => {
                     setShowWidgetConfig(false);
                     setShowNewWidgetModal(true);
                   }}
-                  className="w-full py-3 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 rounded-lg text-white font-semibold flex items-center justify-center gap-2 transition-all"
+                  style={{
+                    width: '100%', padding: '8px 12px', marginBottom: '12px',
+                    background: '#141714',
+                    borderRadius: '5px', border: '1px solid #273027', color: '#5CF281',
+                    fontWeight: 500, fontSize: '12px', cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
+                    transition: 'border-color 150ms', fontFamily: 'var(--font-sans)',
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.borderColor = '#5CF281'}
+                  onMouseLeave={e => e.currentTarget.style.borderColor = '#273027'}
                 >
-                  <Plus size={20} />
-                  Crear Widget Personalizado
+                  <Plus size={13} />
+                  Nuevo widget personalizado
                 </button>
+
+                {/* Tip */}
+                <div style={{ padding: '8px 10px', background: '#0f110f', border: '1px solid #1c221c', borderRadius: '5px' }}>
+                  <p style={{ fontSize: '11px', color: '#3e503e', lineHeight: '1.6', margin: 0 }}>
+                    Arrastra para reordenar. Los widgets ocultos pueden reactivarse en cualquier momento.
+                  </p>
+                </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row justify-between gap-3 pt-4 border-t border-gray-800">
+              {/* Footer fijo */}
+              <div style={{
+                padding: '10px 12px',
+                borderTop: '1px solid #1c221c',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '8px',
+                flexShrink: 0,
+                background: '#0f110f',
+              }}>
                 <button
                   type="button"
                   onClick={resetWidgets}
-                  className="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg text-white transition-colors flex items-center justify-center gap-2"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '5px 10px', background: '#141714', border: '1px solid #1c221c', borderRadius: '4px', color: '#7a917a', cursor: 'pointer', fontSize: '11px', fontWeight: 500, transition: 'border-color 150ms', fontFamily: 'var(--font-sans)' }}
+                  onMouseEnter={e => { e.currentTarget.style.borderColor = '#e5534b'; e.currentTarget.style.color = '#e5534b'; }}
+                  onMouseLeave={e => { e.currentTarget.style.borderColor = '#1c221c'; e.currentTarget.style.color = '#7a917a'; }}
                 >
-                  <RefreshCw size={16} />
-                  Restaurar por defecto
+                  <RefreshCw size={11} />
+                  Restaurar
                 </button>
-                <div className="flex gap-3">
+                <div style={{ display: 'flex', gap: '6px' }}>
                   <button
                     type="button"
                     onClick={() => setShowWidgetConfig(false)}
-                    className="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-gray-200 transition-colors"
+                    style={{ padding: '5px 12px', background: '#141714', border: '1px solid #1c221c', borderRadius: '4px', color: '#7a917a', cursor: 'pointer', fontSize: '11px', fontWeight: 500, transition: 'border-color 150ms', fontFamily: 'var(--font-sans)' }}
+                    onMouseEnter={e => e.currentTarget.style.borderColor = '#273027'}
+                    onMouseLeave={e => e.currentTarget.style.borderColor = '#1c221c'}
                   >
                     Cancelar
                   </button>
                   <button
                     type="button"
                     onClick={saveWidgetConfig}
-                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg text-white transition-colors flex items-center gap-2"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '5px 12px', background: '#5CF281', border: '1px solid #5CF281', borderRadius: '4px', color: '#0b0d0b', cursor: 'pointer', fontSize: '11px', fontWeight: 600, transition: 'background 150ms', fontFamily: 'var(--font-sans)' }}
+                    onMouseEnter={e => { e.currentTarget.style.background = '#7AF59A'; e.currentTarget.style.borderColor = '#7AF59A'; }}
+                    onMouseLeave={e => { e.currentTarget.style.background = '#5CF281'; e.currentTarget.style.borderColor = '#5CF281'; }}
                   >
-                    <Save size={16} />
-                    Guardar cambios
+                    <Save size={11} />
+                    Guardar
                   </button>
                 </div>
               </div>
-
-              <div className="mt-6 bg-blue-500/10 border border-blue-500/30 rounded-lg p-4">
-                <p className="text-sm text-blue-300">
-                  <strong>Tip:</strong> Arrastra los widgets para cambiar su orden en el dashboard. Los widgets ocultos no se mostrarán pero puedes reactivarlos en cualquier momento.
-                </p>
-              </div>
             </div>
-          </div>
+          </>
         )}
 
         {/* Modal para Crear Widget Personalizado */}
@@ -2195,7 +2079,7 @@ const SportsDashboard = () => {
             <div className="bg-gray-900 border border-gray-800 rounded-xl w-full max-w-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
               <div className="flex items-center justify-between mb-6">
                 <div>
-                  <h3 className="text-2xl font-bold text-white flex items-center gap-2">
+                  <h3 className="text-2xl font-bold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
                     <Plus className="text-purple-500" />
                     Crear Widget Personalizado
                   </h3>

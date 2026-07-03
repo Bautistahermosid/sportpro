@@ -1,32 +1,380 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,300;1,9..144,400&family=Inter:wght@300;400;500;600&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* ─── CSS Variables ───────────────────────────────── */
+:root {
+  --bg-base:      #0b0d0b;
+  --bg-surface:   #0f110f;
+  --bg-overlay:   #141714;
+  --border:       #1c221c;
+  --border-focus: #273027;
+  --accent:       #5CF281;
+  --accent-hover: #7AF59A;
+  --accent-muted: rgba(92,242,129,0.10);
+  --text-primary: #e6ede6;
+  --text-muted:   #7a917a;
+  --text-faint:   #3e503e;
+  --success:      #5CF281;
+  --warning:      #f5c542;
+  --danger:       #e5534b;
+  --radius-sm:    3px;
+  --radius:       5px;
+  --radius-md:    6px;
+  --radius-lg:    8px;
+  --font-sans:    'Inter', system-ui, sans-serif;
+  --font-serif:   'Fraunces', Georgia, serif;
+}
+
+/* ─── Base ────────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 15px;
+}
+
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
+  font-family: var(--font-sans);
+  background-color: var(--bg-base);
+  color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+}
+
+/* ─── Editorial font utilities ──────────────────────── */
+.font-display {
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  letter-spacing: -0.02em;
+}
+
+.font-display-italic {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-optical-sizing: auto;
 }
 
 #root {
   height: 100vh;
+  overflow: hidden;
 }
 
-/* Animaciones */
+/* ─── Scrollbar ───────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-focus);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-faint);
+}
+
+/* ─── Text Selection ──────────────────────────────── */
+::selection {
+  background: var(--accent-muted);
+  color: var(--text-primary);
+}
+
+/* ─── Animations ──────────────────────────────────── */
 @keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-6px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.97); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(100%); }
+  to   { opacity: 1; transform: translateX(0); }
 }
 
-.animate-fadeIn {
-  animation: fadeIn 0.3s ease-in-out;
+.animate-fadeIn    { animation: fadeIn 0.18s ease-out; }
+.animate-slideIn   { animation: slideInLeft 0.18s ease-out; }
+.animate-scaleIn   { animation: scaleIn 0.15s ease-out; }
+
+/* ─── Sidebar / Rail ──────────────────────────────── */
+.linear-sidebar {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border);
+  transition: width 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+  flex-shrink: 0;
 }
+
+.linear-sidebar.expanded { width: 200px; }
+.linear-sidebar.rail     { width: 44px; }
+
+/* ─── Nav Items ───────────────────────────────────── */
+.linear-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 450;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+  white-space: nowrap;
+  overflow: hidden;
+  user-select: none;
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+}
+
+.linear-nav-item:hover {
+  background: var(--bg-overlay);
+  color: var(--text-primary);
+}
+
+.linear-button:hover {
+  background: var(--bg-overlay);
+  border-color: var(--border-focus);
+}
+
+.linear-button-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--accent);
+  color: #0b0d0b;
+  border: 1px solid var(--accent);
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.linear-button-primary:hover {
+  filter: brightness(1.1);
+}
+
+.linear-nav-item.active {
+  background: var(--accent-muted);
+  color: var(--accent);
+}
+
+.linear-nav-item.active .nav-icon {
+  color: var(--accent);
+}
+
+.nav-icon {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+}
+
+.nav-label {
+  opacity: 1;
+  transition: opacity 150ms ease;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+
+.linear-sidebar.rail .nav-label {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ─── Header ──────────────────────────────────────── */
+.linear-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  height: 40px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+  flex-shrink: 0;
+}
+
+/* ─── Cards ───────────────────────────────────────── */
+.linear-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  transition: border-color 150ms ease;
+}
+
+.linear-card:hover {
+  border-color: var(--border-focus);
+}
+
+/* ─── Buttons ─────────────────────────────────────── */
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius);
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.btn-icon:hover {
+  background: var(--bg-overlay);
+  color: var(--text-primary);
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--radius);
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.btn-primary:hover { background: var(--accent-hover); }
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--radius);
+  font-size: 12px;
+  font-weight: 450;
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.btn-ghost:hover {
+  background: var(--bg-overlay);
+  color: var(--text-primary);
+  border-color: var(--border-focus);
+}
+
+/* ─── Inputs ──────────────────────────────────────── */
+.linear-input {
+  width: 100%;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-family: inherit;
+  background: var(--bg-overlay);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-primary);
+  outline: none;
+  transition: border-color 120ms ease;
+}
+
+.linear-input::placeholder {
+  color: var(--text-faint);
+}
+
+.linear-input:focus {
+  border-color: var(--accent);
+}
+
+/* ─── Tooltip ─────────────────────────────────────── */
+.tooltip-rail {
+  position: relative;
+}
+
+.tooltip-rail::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--bg-overlay);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 4px 8px;
+  border-radius: var(--radius);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 100ms ease;
+  z-index: 100;
+}
+
+.linear-sidebar.rail .tooltip-rail:hover::after {
+  opacity: 1;
+}
+
+/* ─── Stat Tile ───────────────────────────────────── */
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stat-tile-label {
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-faint);
+}
+
+.stat-tile-value {
+  font-size: 32px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.stat-tile-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ─── Badge ───────────────────────────────────────── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.badge-green  { background: rgba(92,242,129,0.12);  color: #5CF281; }
+.badge-red    { background: rgba(229,83,75,0.12);   color: #e5534b; }
+.badge-yellow { background: rgba(245,197,66,0.12);  color: #f5c542; }
+.badge-accent { background: var(--accent-muted);    color: var(--accent); }

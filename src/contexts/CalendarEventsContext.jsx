@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useAuth } from './AuthContext';
+import calendarService from '../services/calendarService';
 
 const CalendarEventsContext = createContext();
 
@@ -100,12 +102,55 @@ export const CalendarEventsProvider = ({ children }) => {
     return DEFAULT_ACTIVITY_TYPES;
   };
 
-  const [calendarEvents, setCalendarEvents] = useState(loadEventsFromStorage);
+  const { selectedTeam } = useAuth();
+  const [calendarEvents, setCalendarEvents] = useState({});
   const [activityTypes, setActivityTypes] = useState(loadActivityTypesFromStorage);
+  const [isLoading, setIsLoading] = useState(false);
 
+  // Agrupar eventos por fecha
+  const groupEventsByDate = (eventsList) => {
+    const grouped = {};
+    eventsList.forEach(event => {
+      const dateKey = event.eventDate;
+      if (!grouped[dateKey]) {
+        grouped[dateKey] = [];
+      }
+      grouped[dateKey].push({
+        id: event.id,
+        title: event.title,
+        time: event.eventTime ? event.eventTime.substring(0, 5) : '00:00',
+        duration: `${event.durationMin} min`,
+        type: event.type,
+        intensity: event.intensity,
+        completed: event.completed,
+        notes: event.notes || '',
+        assignedTo: 'Todos'
+      });
+    });
+    return grouped;
+  };
+
+  // Cargar eventos desde la BDD cuando cambia el equipo seleccionado
   useEffect(() => {
-    localStorage.setItem('calendarEvents', JSON.stringify(calendarEvents));
-  }, [calendarEvents]);
+    const fetchEvents = async () => {
+      if (!selectedTeam?.id) {
+        setCalendarEvents(loadEventsFromStorage());
+        return;
+      }
+      setIsLoading(true);
+      try {
+        const eventsList = await calendarService.getEvents(selectedTeam.id);
+        setCalendarEvents(groupEventsByDate(eventsList));
+      } catch (error) {
+        console.error('Error al cargar eventos de la BDD, usando local:', error);
+        setCalendarEvents(loadEventsFromStorage());
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchEvents();
+  }, [selectedTeam]);
 
   useEffect(() => {
     localStorage.setItem('calendarActivityTypes', JSON.stringify(activityTypes));
@@ -115,14 +160,59 @@ export const CalendarEventsProvider = ({ children }) => {
     setCalendarEvents(newEvents);
   };
 
-  const addEvent = (dateKey, event) => {
+  const addEvent = async (dateKey, event) => {
+    if (selectedTeam?.id) {
+      try {
+        const durationMin = parseInt(event.duration) || 60;
+        const apiEvent = await calendarService.createEvent({
+          teamId: selectedTeam.id,
+          title: event.title,
+          eventDate: dateKey,
+          eventTime: `${event.time}:00`,
+          durationMin,
+          type: event.type,
+          intensity: event.intensity || 'medium',
+          notes: event.notes || '',
+          completed: false
+        });
+
+        setCalendarEvents(prev => ({
+          ...prev,
+          [dateKey]: [...(prev[dateKey] || []), {
+            ...event,
+            id: apiEvent.id
+          }]
+        }));
+        return;
+      } catch (error) {
+        console.error('Error al guardar evento en BDD, guardando local:', error);
+      }
+    }
+
     setCalendarEvents(prev => ({
       ...prev,
-      [dateKey]: [...(prev[dateKey] || []), event]
+      [dateKey]: [...(prev[dateKey] || []), { ...event, id: Date.now() }]
     }));
   };
 
-  const updateEvent = (dateKey, eventId, updatedEvent) => {
+  const updateEvent = async (dateKey, eventId, updatedEvent) => {
+    if (selectedTeam?.id && typeof eventId === 'number') {
+      try {
+        const durationMin = updatedEvent.duration ? (parseInt(updatedEvent.duration) || 60) : undefined;
+        await calendarService.updateEvent(eventId, {
+          title: updatedEvent.title,
+          eventDate: dateKey,
+          eventTime: updatedEvent.time ? `${updatedEvent.time}:00` : undefined,
+          durationMin,
+          type: updatedEvent.type,
+          intensity: updatedEvent.intensity,
+          notes: updatedEvent.notes
+        });
+      } catch (error) {
+        console.error('Error al actualizar evento en BDD:', error);
+      }
+    }
+
     setCalendarEvents(prev => ({
       ...prev,
       [dateKey]: prev[dateKey].map(e => 
@@ -131,7 +221,15 @@ export const CalendarEventsProvider = ({ children }) => {
     }));
   };
 
-  const deleteEvent = (dateKey, eventId) => {
+  const deleteEvent = async (dateKey, eventId) => {
+    if (selectedTeam?.id && typeof eventId === 'number') {
+      try {
+        await calendarService.deleteEvent(eventId);
+      } catch (error) {
+        console.error('Error al eliminar evento de BDD:', error);
+      }
+    }
+
     setCalendarEvents(prev => {
       const newEvents = { ...prev };
       newEvents[dateKey] = newEvents[dateKey].filter(e => e.id !== eventId);
@@ -142,14 +240,21 @@ export const CalendarEventsProvider = ({ children }) => {
     });
   };
 
-  const toggleEventCompleted = (dateKey, eventId, completionData = null) => {
+  const toggleEventCompleted = async (dateKey, eventId, completionData = null) => {
+    if (selectedTeam?.id && typeof eventId === 'number') {
+      try {
+        await calendarService.toggleEventCompleted(eventId, completionData);
+      } catch (error) {
+        console.error('Error al cambiar estado de evento en BDD:', error);
+      }
+    }
+
     setCalendarEvents(prev => ({
       ...prev,
       [dateKey]: prev[dateKey].map(e => {
         if (e.id === eventId) {
           const newCompleted = !e.completed;
           if (newCompleted && completionData) {
-            // Cuando se marca como completada, agregar observaciones y nivel de cansancio
             return { 
               ...e, 
               completed: newCompleted,
@@ -158,7 +263,6 @@ export const CalendarEventsProvider = ({ children }) => {
               completedAt: new Date().toISOString()
             };
           } else {
-            // Cuando se desmarca, mantener los datos pero cambiar el estado
             return { ...e, completed: newCompleted };
           }
         }
@@ -184,6 +288,7 @@ export const CalendarEventsProvider = ({ children }) => {
   const value = {
     calendarEvents,
     activityTypes,
+    isLoading,
     updateEvents,
     addEvent,
     updateEvent,
