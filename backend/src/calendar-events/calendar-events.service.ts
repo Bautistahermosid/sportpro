@@ -26,7 +26,7 @@ export class CalendarEventsService {
   }
 
   async create(createDto: any): Promise<CalendarEvent> {
-    const newEvent = this.calendarEventRepository.create(createDto);
+    const newEvent = this.calendarEventRepository.create(createDto as CalendarEvent);
     return this.calendarEventRepository.save(newEvent);
   }
 

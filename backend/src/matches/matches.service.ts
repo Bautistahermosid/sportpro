@@ -133,7 +133,7 @@ export class MatchesService {
   }
 
   async create(createDto: any): Promise<Match> {
-    const newMatch = this.matchRepository.create(createDto);
+    const newMatch = this.matchRepository.create(createDto as Match);
     return this.matchRepository.save(newMatch);
   }
 
@@ -141,7 +141,7 @@ export class MatchesService {
     const entities = statsDto.map(stat => this.matchStatsRepository.create({
       ...stat,
       matchId,
-    }));
+    } as Partial<MatchStats>));
     return this.matchStatsRepository.save(entities);
   }
 }

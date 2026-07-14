@@ -18,12 +18,12 @@ export class PassMapService {
   }
 
   async create(createDto: any): Promise<PassMapData> {
-    const newEvent = this.passMapRepository.create(createDto);
+    const newEvent = this.passMapRepository.create(createDto as PassMapData);
     return this.passMapRepository.save(newEvent);
   }
 
   async createMany(eventsDto: any[]): Promise<PassMapData[]> {
-    const entities = eventsDto.map(event => this.passMapRepository.create(event));
+    const entities = eventsDto.map(event => this.passMapRepository.create(event as Partial<PassMapData>));
     return this.passMapRepository.save(entities);
   }
 

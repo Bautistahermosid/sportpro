@@ -111,7 +111,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const needsOnboarding = () => {
-    return user && user.isAuthenticated && !user.completedOnboarding;
+    return false;
   };
 
   const logout = () => {
@@ -119,6 +119,7 @@ export const AuthProvider = ({ children }) => {
     setSelectedTeam(null);
     localStorage.removeItem('sportsProUser');
     localStorage.removeItem('sportsProSelectedTeam');
+    localStorage.removeItem('authToken');
   };
 
   const selectTeam = (team) => {
