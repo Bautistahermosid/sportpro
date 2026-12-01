@@ -1,4 +1,4 @@
-import { Controller, Post, Body, UseGuards, Get, Request } from '@nestjs/common';
+import { Controller, Post, Body, UseGuards, Get, Request, NotFoundException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
@@ -33,6 +33,10 @@ export class AuthController {
   @Post('init-users')
   @ApiOperation({ summary: 'Crear usuarios por defecto (solo desarrollo)' })
   async initUsers() {
+    // Crea cuentas con contraseñas conocidas: en producción no debe existir.
+    if (process.env.NODE_ENV === 'production') {
+      throw new NotFoundException();
+    }
     await this.authService.createDefaultUsers();
     return { message: 'Usuarios por defecto creados exitosamente' };
   }

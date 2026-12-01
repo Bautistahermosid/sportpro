@@ -79,12 +79,12 @@ npm run start:prod
 
 ## Documentación API
 Una vez que el servidor esté ejecutándose, puedes acceder a la documentación Swagger en:
-http://localhost:3000/api
+http://localhost:3001/api
 
 ## Usuarios por defecto
 Para crear los usuarios de prueba, ejecuta:
 ```bash
-curl -X POST http://localhost:3000/auth/init-users
+curl -X POST http://localhost:3001/auth/init-users
 ```
 
 Usuarios creados:
