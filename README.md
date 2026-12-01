@@ -1,229 +1,131 @@
-# Performance Sports App
+<h1 align="center">SportPro</h1>
 
-Una aplicación completa de análisis deportivo y rendimiento construida con arquitectura de microservicios.
+<p align="center">
+  Plataforma web para cuerpos técnicos y deportistas: rendimiento del equipo, entrenamientos, calendario, historial médico y análisis táctico en un solo lugar.<br>
+  <a href="https://sportpro-iota.vercel.app"><strong>sportpro-iota.vercel.app »</strong></a>
+</p>
 
-## 🏗️ Arquitectura del Proyecto
+<p align="center">
+  <img alt="React 18" src="https://img.shields.io/badge/React-18-61dafb?logo=react&logoColor=white">
+  <img alt="Vite" src="https://img.shields.io/badge/Vite-646cff?logo=vite&logoColor=white">
+  <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind-38bdf8?logo=tailwindcss&logoColor=white">
+  <img alt="NestJS" src="https://img.shields.io/badge/NestJS-e0234e?logo=nestjs&logoColor=white">
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-4169e1?logo=postgresql&logoColor=white">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white">
+</p>
 
-```
-analis-deportivo-web/
-├── src/                         # Frontend (Vite + React)
-│   ├── components/              # Componentes React
-│   │   ├── SportsDashboard.jsx
-│   │   ├── Login.jsx
-│   │   ├── Biometria.jsx
-│   │   ├── CalendarView.jsx
-│   │   ├── Configuracion.jsx
-│   │   ├── DeviceConnection.jsx
-│   │   ├── entrenamiento.jsx
-│   │   ├── GestionClubes.jsx
-│   │   ├── HistorialMedico.jsx
-│   │   ├── Objetivos.jsx
-│   │   ├── OnboardingForm.jsx
-│   │   ├── Social.jsx
-│   │   └── VideoAnalisis.jsx
-│   ├── contexts/                # Contextos de React
-│   │   ├── AuthContext.jsx
-│   │   ├── CalendarEventsContext.jsx
-│   │   └── VideoAnalisisContext.jsx
-│   ├── services/                # Servicios API
-│   │   ├── apiFootball.js
-│   │   ├── biometricsService.js
-│   │   ├── clubService.js
-│   │   └── userService.js
-│   ├── App.jsx
-│   ├── main.jsx
-│   └── index.css
-│
-├── backend/                     # NestJS API
-│   ├── src/
-│   │   ├── athletes/           # Módulo de atletas
-│   │   ├── auth/               # Autenticación JWT
-│   │   ├── biometrics/         # Datos biométricos
-│   │   ├── clubs/              # Gestión de clubes
-│   │   ├── medical-history/   # Historial médico
-│   │   ├── teams/              # Gestión de equipos
-│   │   ├── users/              # Gestión de usuarios
-│   │   ├── app.module.ts
-│   │   ├── main.ts
-│   │   └── seed.ts
-│   ├── test/                   # Tests E2E
-│   ├── dist/                   # Build compilado
-│   ├── docker-compose.yml
-│   └── Dockerfile
-│
-├── main.py                     # ML Service (FastAPI)
-├── requirements.txt            # Dependencias Python
-│
-├── package.json                # Frontend dependencies
-├── vite.config.js              # Configuración Vite
-├── tailwind.config.js          # Configuración Tailwind
-└── README.md
+---
+
+## Qué es
+
+SportPro es una app para clubes. Un club se registra y crea sus divisiones y equipos. Los usuarios entran con uno de dos roles:
+
+- **CT (cuerpo técnico)**: gestiona el club, arma alineaciones, registra mapas de pases y sigue el estado del plantel.
+- **Deportista**: ve su calendario, sus entrenamientos, sus objetivos y su historial médico.
+
+Al entrar por primera vez, un onboarding guiado completa el perfil (3 pasos para el CT, 4 para deportistas).
+
+## Funcionalidades
+
+| Sección | Qué incluye |
+|---|---|
+| **Dashboard** | Estadísticas del equipo, rendimiento, radar de métricas, zonas del campo, próximos partidos y resultados recientes. Los widgets se pueden mostrar u ocultar, reordenar con drag & drop y cambiar de tamaño. También podés crear widgets propios (línea, barras, área, circular o radar) cruzando datos de la app. |
+| **Calendario** | Partidos, entrenamientos y eventos del equipo. |
+| **Entrenamientos** | Planificación y seguimiento de sesiones. |
+| **Objetivos** | Metas con seguimiento y actualizaciones de progreso. |
+| **Alineación** *(CT)* | Formaciones por deporte con jugadores que se arrastran en la cancha. |
+| **Mapa de Pases** *(CT)* | Registro de pases por partido, conexiones entre jugadores y mapa de calor. |
+| **Organización** *(CT)* | Gestión del club, sus divisiones y equipos. |
+| **Historial Médico** | Lesiones, seguimiento de la recuperación, vacunas y documentos. |
+| **Configuración** | Perfil, preferencias, notificaciones, privacidad, dispositivos y datos. |
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+  FE["Frontend<br/>React + Vite"] -- REST + JWT --> BE["Backend<br/>NestJS"]
+  BE -- TypeORM --> DB[("PostgreSQL<br/>Supabase")]
+  ML["Servicio ML<br/>FastAPI (prototipo)"]
 ```
 
-## 🚀 Características Principales
+- **Frontend** (`src/`): React 18, Tailwind, Recharts y Lucide. Habla con el backend a través de los servicios de `src/services/`.
+- **Backend** (`backend/`): NestJS con TypeORM, autenticación JWT con Passport, validación con DTOs y documentación con Swagger.
+  - Módulos: `auth`, `users`, `clubs`, `teams`, `athletes`, `matches`, `calendar-events`, `pass-map`, `medical-history` y `biometrics`.
+- **Base de datos**: PostgreSQL. El esquema completo para Supabase está en [`supabase/schema.sql`](supabase/schema.sql).
+- **Servicio ML** (`main.py`): API en FastAPI con endpoints de fatiga, rendimiento y riesgo de lesión. Por ahora **devuelve respuestas simuladas** y no está conectado al frontend (ver [hoja de ruta](#hoja-de-ruta)).
 
-### Frontend (Vite + React)
-- **Dashboard Interactivo**: Visualización en tiempo real de métricas deportivas
-- **Gráficos Avanzados**: Charts de rendimiento, zonas de entrenamiento, análisis de fatiga
-- **Gestión de Clubes y Divisiones**: Sistema completo para administrar clubes y sus equipos
-- **Onboarding Inteligente**: Proceso guiado de 3 pasos para nuevos usuarios
-- **Gestión de Entrenamientos**: Planificación, seguimiento y análisis de sesiones
-- **Análisis Social**: Comparación con otros atletas, rankings, desafíos
-- **Biometría**: Seguimiento de datos biométricos y conexión con dispositivos
-- **Historial Médico**: Registro y seguimiento de lesiones y progreso médico
-- **Análisis de Video**: Análisis de videos deportivos
-- **Calendario**: Gestión de eventos y partidos
-- **Integración con API-Football**: Datos de ligas, equipos y partidos
-- **Responsive Design**: Optimizado para desktop, tablet y móvil
+## Correrlo localmente
 
-### Backend (NestJS)
-- **API RESTful**: Endpoints para todas las funcionalidades
-- **Autenticación JWT**: Sistema seguro de autenticación con Passport
-- **Base de Datos**: PostgreSQL con TypeORM
-- **Módulos Organizados**: 
-  - Auth: Autenticación y autorización
-  - Users: Gestión de usuarios con onboarding
-  - Clubs: Gestión de clubes deportivos
-  - Teams: Gestión de equipos y divisiones
-  - Athletes: Gestión de atletas
-  - Biometrics: Datos biométricos y sincronización con dispositivos
-  - Medical History: Historial médico y seguimiento de lesiones
-- **Documentación**: Swagger/OpenAPI integrado
-- **Seeding**: Scripts para poblar la base de datos inicial
+Requisitos: Node.js 18+, Docker (o un PostgreSQL propio) y, opcionalmente, Python 3.10 u 3.11 para el servicio ML (TensorFlow 2.15 no soporta versiones más nuevas).
 
-### ML Service (Python/FastAPI)
-- **Predicción de Fatiga**: Análisis de patrones de entrenamiento basado en frecuencia cardíaca, duración e intensidad
-- **Predicción de Rendimiento**: Forecasting basado en datos históricos de entrenamiento
-- **Análisis de Riesgo de Lesiones**: Detección temprana de patrones de riesgo
-- **Recomendaciones Personalizadas**: IA para optimizar entrenamientos
-- **API RESTful**: Endpoints para predicciones y análisis
+### 1. Base de datos
 
-## 🛠️ Tecnologías Utilizadas
+```bash
+cd backend
+docker compose up -d postgres
+```
 
-### Frontend
-- **Vite** - Build tool y dev server
-- **React 18** - Biblioteca UI
-- **JavaScript (JSX)** - Lenguaje de programación
-- **Tailwind CSS** - Framework de estilos
-- **Recharts** - Librería de gráficos
-- **Lucide React** - Iconos
-- **React Context API** - Gestión de estado global
+### 2. Backend (http://localhost:3001)
 
-### Backend
-- **NestJS** - Framework Node.js
-- **TypeScript** - Tipado estático
-- **PostgreSQL** - Base de datos
-- **TypeORM** - ORM
-- **JWT** - Autenticación
-- **Passport** - Estrategias de autenticación
-- **Swagger** - Documentación API
+```bash
+cd backend
+cp env.example .env      # completá JWT_SECRET y poné PORT=3001
+npm install
+npm run start:dev
+npm run seed             # en otra terminal: usuarios, equipo y datos de ejemplo
+```
 
-### ML Service
-- **FastAPI** - Framework Python
-- **TensorFlow/PyTorch** - Machine Learning
-- **Scikit-learn** - Algoritmos ML
-- **Pandas/NumPy** - Manipulación de datos
-- **XGBoost/LightGBM** - Modelos de boosting
+La documentación de la API queda en http://localhost:3001/api (Swagger).
 
-## 📊 Funcionalidades del Dashboard
+### 3. Frontend (http://localhost:3000)
 
-### Dashboard Editable y Personalizable ✨
+```bash
+npm install
+npm run dev
+```
 
-El dashboard incluye un sistema completo de widgets personalizables:
+Por defecto apunta a `http://localhost:3001`. Para otra URL, definí `VITE_API_URL` en un `.env`.
 
-- **🎛️ Gestión de Widgets**: Activa, desactiva y reordena widgets con drag & drop
-- **📏 Tamaños Flexibles**: Cambia el tamaño de cada widget (pequeño, mediano, grande, completo)
-- **➕ Widgets Personalizados**: Crea tus propios gráficos cruzando datos de la app
-- **🎨 Personalización Completa**: Elige tipo de gráfico, colores y fuentes de datos
-- **💾 Persistencia**: Tu configuración se guarda automáticamente
+### 4. Servicio ML (opcional, http://localhost:8000)
 
-#### Crear Widgets Personalizados
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python main.py
+```
 
-Puedes crear widgets de estadísticas personalizados con:
-- **5 Tipos de Gráficos**: Línea, Barras, Área, Circular, Radar
-- **4 Fuentes de Datos**: Rendimiento, Partidos, Zonas, Estadísticas
-- **Campos Cruzables**: Combina cualquier métrica disponible
-- **Visualización Flexible**: Ajusta tamaños, colores y estilos
+## Deploy
 
-Ver [Guía Completa de Widgets](WIDGETS_PERSONALIZADOS.md) para más detalles.
+- **Vercel**: el frontend y el backend se despliegan como proyectos separados. El backend usa [`backend/api/index.ts`](backend/api/index.ts) como función serverless.
+- **Render**: [`render.yaml`](render.yaml) define el frontend, el backend, el servicio ML y la base de datos. Pasos en [`RENDER_DEPLOY.md`](RENDER_DEPLOY.md).
 
-### Widgets Por Defecto
+## Documentación
 
-1. **Métricas en Tiempo Real**
-   - Frecuencia cardíaca
-   - Calorías quemadas
-   - Distancia recorrida
-   - Tiempo de entrenamiento
+- [Guía de onboarding](ONBOARDING_GUIDE.md)
+- [Clubes y divisiones](CLUBES_Y_DIVISIONES.md) · [inicio rápido](QUICK_START_CLUBES.md)
+- [Widgets personalizados](WIDGETS_PERSONALIZADOS.md) · [ejemplos](EJEMPLOS_WIDGETS.md)
+- [Deploy en Render](RENDER_DEPLOY.md) · [inicio rápido](QUICK_START_RENDER.md)
 
-2. **Análisis de Rendimiento**
-   - Gráficos de evolución con Recharts
-   - Comparación de períodos
-   - Tendencias y patrones
-   - Predicciones de rendimiento desde ML Service
+## Hoja de ruta
 
-3. **Gestión de Entrenamientos**
-   - Planificación de sesiones
-   - Seguimiento en tiempo real
-   - Análisis post-entrenamiento
-   - Historial completo
+- [ ] Entrenar modelos reales de fatiga, rendimiento y riesgo de lesión, y mostrar sus predicciones en el dashboard.
+- [ ] Pantalla de biometría y conexión con wearables (el módulo `biometrics` ya existe en el backend).
+- [ ] Análisis de video de partidos y entrenamientos.
+- [ ] Datos de ligas reales vía API-Football.
+- [ ] Tests del frontend y más tests E2E del backend.
 
-4. **Biometría**
-   - Registro de datos biométricos
-   - Conexión con dispositivos wearables
-   - Sincronización de datos
+## Estructura
 
-5. **Historial Médico**
-   - Registro de lesiones
-   - Seguimiento del progreso de recuperación
-   - Historial completo de registros médicos
-
-6. **Análisis Social**
-   - Comparación con otros atletas
-   - Rankings y logros
-   - Gestión de equipos
-   - Compartir progreso
-
-7. **Calendario y Eventos**
-   - Vista de calendario de entrenamientos
-   - Gestión de partidos y eventos
-   - Integración con API-Football para datos de ligas y equipos
-
-8. **Análisis de Video**
-   - Carga y análisis de videos deportivos
-   - Contexto para análisis de rendimiento
-
-9. **Objetivos**
-   - Establecimiento de metas
-   - Seguimiento de objetivos
-
-## 🤖 Machine Learning
-
-### Endpoints del ML Service
-
-El servicio ML expone los siguientes endpoints:
-
-- `POST /predict/fatigue` - Predicción de fatiga basada en datos de entrenamiento
-- `POST /predict/performance` - Predicción de rendimiento futuro
-- `POST /analyze/injury-risk` - Análisis de riesgo de lesiones
-- `GET /health` - Health check del servicio
-
-### Modelos Implementados
-- **Fatiga**: Predicción basada en frecuencia cardíaca, duración e intensidad
-- **Rendimiento**: Forecasting usando datos históricos de entrenamiento
-- **Lesiones**: Análisis de patrones de riesgo y factores de lesión
-- **Recomendaciones**: Sistema de recomendaciones personalizadas para optimizar entrenamientos
-
-### Datos Utilizados
-- Frecuencia cardíaca (array de valores)
-- Duración del entrenamiento
-- Intensidad del entrenamiento
-- Tipo de deporte
-- Datos históricos de rendimiento
-- 
-## 📄 Licencia
-
-Este proyecto está bajo la Licencia MIT - ver el archivo [LICENSE](LICENSE) para detalles.
-
-## 📞 Soporte
-
-Para soporte técnico, contacta a [soporte@performancesports.com](mailto:soporte@performancesports.com)
+```
+src/                    # Frontend
+├── components/         # Secciones: dashboard, calendario, médico, mapa de pases…
+├── contexts/           # AuthContext, CalendarEventsContext
+└── services/           # Clientes de la API REST
+backend/
+├── src/<módulo>/       # Controller, service, entidades y DTOs por dominio
+├── api/index.ts        # Entrada serverless para Vercel
+└── docker-compose.yml  # PostgreSQL + backend
+supabase/schema.sql     # Esquema de la base de datos
+main.py                 # Servicio ML (FastAPI)
+render.yaml             # Blueprint de Render
+```
